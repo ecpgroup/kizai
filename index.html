@@ -183,7 +183,7 @@ function shrink(file, max, q) {
 // ---------- ログイン ----------
 function lineLogin() {
   const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  sessionStorage.setItem('kizai_state', state);
+  localStorage.setItem('kizai_state', state); // iPhoneはLINEアプリから別タブで戻ることがあるため sessionStorage ではなく localStorage
   const p = new URLSearchParams({ response_type: 'code', client_id: LINE_CHANNEL_ID, redirect_uri: REDIRECT, state, scope: 'profile openid' });
   location.href = 'https://access.line.me/oauth2/v2.1/authorize?' + p;
 }
@@ -197,7 +197,9 @@ async function boot() {
   if (qs.get('code')) {
     const code = qs.get('code'), st = qs.get('state');
     history.replaceState({}, '', location.pathname);
-    if (st !== sessionStorage.getItem('kizai_state')) return renderLogin('ログインをやり直してください（状態不一致）');
+    const saved = localStorage.getItem('kizai_state'); localStorage.removeItem('kizai_state');
+    // 別ブラウザで戻ってきた（保存なし）場合は通す。保存があって食い違う場合だけ止める
+    if (saved && st !== saved) return renderLogin('ログインをやり直してください（状態不一致）');
     renderMsg('ログイン中…');
     const r = await edge({ action: 'login', code, redirectUri: REDIRECT });
     if (r.ok) { setSession(r); return start(); }
