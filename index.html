@@ -553,10 +553,23 @@ async function openDetail(id) {
   } catch (err) { if ($('#d-l')) $('#d-l').textContent = err.message; }
 }
 
+// ---------- タグ在庫 ----------
+// settings.tag_last = 発注済みタグの最後の番号。未使用＝10001〜tag_last のうち機材に使われていない番号
+const TAG_FIRST = 10001, TAG_WARN = 20;
+function tagStock() {
+  const last = +S.settings.tag_last || 0, used = new Set(S.equip.map(e => e.id));
+  const free = []; for (let n = TAG_FIRST; n <= last; n++) if (!used.has(n)) free.push(n);
+  return { last, free };
+}
+
 // ---------- 登録・編集（機材管理以上） ----------
 function openEdit(id) {
   const e = id ? S.byId[id] : { name: '', model: '', category: '', status: '在庫中', location: '置き場', note: '', inspection_interval_days: '' };
-  sheet(`<h3>${id ? '機材を編集' : '機材を登録'}</h3><div class="muted">${id ? 'ID ' + id : '新しいIDは自動で付きます'}</div>
+  const ts = tagStock();
+  sheet(`<h3>${id ? '機材を編集' : '機材を登録'}</h3>${id ? `<div class="muted">タグ ${id}</div>` : `
+    <label class="fl">タグの番号（取り付けるタグに刻印された番号） <span class="res-ng">必須</span></label>
+    <input class="fi" id="e-id" inputmode="numeric" value="" placeholder="タグを見て入力" autocomplete="off" style="font-size:22px;font-weight:700;letter-spacing:.06em">
+    <div class="muted" style="font-size:12px;margin-top:4px">${ts.last ? `未使用のタグ 残り${ts.free.length}枚（〜${ts.last}）` : '※管理タブで発注済みタグの番号を設定すると残り枚数が出ます'}</div>`}
     <label class="fl">機材名 <span class="res-ng">必須</span></label><input class="fi" id="e-name" value="${esc(e.name)}">
     <label class="fl">型番</label><input class="fi" id="e-model" value="${esc(e.model || '')}">
     <label class="fl">属性</label><select class="fi" id="e-cat"><option value="">（なし）</option>${S.categories.map(c => `<option ${c.name === e.category ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
@@ -572,6 +585,12 @@ function openEdit(id) {
       status: $('#e-st').value, location: $('#e-loc').value.trim() || '置き場', note: $('#e-note').value.trim(),
       inspection_interval_days: $('#e-int').value ? +$('#e-int').value : null };
     if (!v.name) return $('#e-err').textContent = '機材名を入れてください';
+    if (!id) {
+      const tag = +$('#e-id').value.trim();
+      if (!/^\d{5}$/.test($('#e-id').value.trim())) return $('#e-err').textContent = 'タグの番号（5桁）を入れてください';
+      if (S.byId[tag]) return $('#e-err').textContent = `タグ ${tag} は「${S.byId[tag].name}」で使用中です`;
+      v.id = tag;
+    }
     $('#e-save').disabled = true;
     try {
       if (!S.locations.find(l => l.name === v.location)) {
@@ -592,7 +611,7 @@ function openEdit(id) {
         await api('logs', { method: 'POST', body: { equipment_id: saved.id, equipment_name: v.name, op: '登録', to_location: v.location, member_name: S.me.name } });
       }
       await reloadEquip(); closeSheet(); render();
-      toast(id ? '保存しました' : `登録しました：ID ${saved.id}（タグにこの番号を刻印）`);
+      toast(id ? '保存しました' : `登録しました：タグ ${saved.id}`);
     } catch (err) { $('#e-err').textContent = err.message; $('#e-save').disabled = false; }
   };
 }
@@ -607,11 +626,30 @@ async function viewAdmin() {
       ${over.length > 50 ? `<div class="muted">ほか${over.length - 50}台は「現場」タブで</div>` : ''}</div>
     <div class="card"><h2>修理中・故障中 ${repairing.length}台</h2>${repairing.map(rowHtml).join('') || '<div class="empty">なし</div>'}</div>
     <div class="card"><h2>点検期限切れ ${insp.length}台</h2>${insp.map(rowHtml).join('') || '<div class="empty">なし</div>'}</div>
+    ${tagCard()}
     <div class="card"><h2>データ出力</h2><button class="btn block" onclick="exportCsv()">操作履歴をCSVで出力</button></div>
     ${lv() >= 3 ? `<div class="card"><h2>設定</h2><div class="row"><div class="grow muted">未返却アラートの日数</div>
       <input class="fi" style="width:90px" id="od" inputmode="numeric" value="${S.settings.overdue_days}"><button class="btn sm" onclick="saveOverdue()">保存</button></div></div>
       <div class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">入力者・権限</h2><button class="btn sm" onclick="addMember()">＋追加</button></div><div id="mem" class="muted">読み込み中…</div></div>` : ''}`;
   if (lv() >= 3) loadMembers();
+}
+function tagCard() {
+  const ts = tagStock(), low = ts.last && ts.free.length <= TAG_WARN;
+  return `<div class="card"><h2>タグの在庫</h2>
+    ${ts.last ? `<div class="row"><div class="grow"><div style="font-size:26px;font-weight:800;color:${low ? 'var(--ng)' : 'inherit'}">${ts.free.length}<span style="font-size:14px;font-weight:400"> 枚 未使用</span></div>
+      <div class="muted">発注済み 〜${ts.last}</div></div></div>
+      ${low ? `<div class="res-ng" style="margin-top:6px">残りが少なくなりました。次の発注は ${ts.last + 1}〜 です</div>` : ''}
+      ${ts.free.length ? `<div class="muted" style="margin-top:6px;font-size:12px">未使用：${ts.free.slice(0, 30).join('、')}${ts.free.length > 30 ? ' …' : ''}</div>` : ''}`
+      : '<div class="muted">発注済みタグの最後の番号を設定すると、残り枚数と発注時期がわかります</div>'}
+    ${lv() >= 3 ? `<div class="row" style="margin-top:10px"><div class="grow muted">発注済みタグの最後の番号</div>
+      <input class="fi" style="width:110px" id="tl" inputmode="numeric" value="${ts.last || ''}" placeholder="例 10400"><button class="btn sm" onclick="saveTagLast()">保存</button></div>` : ''}
+  </div>`;
+}
+async function saveTagLast() {
+  const n = +$('#tl').value; if (!/^\d{5}$/.test($('#tl').value.trim())) return toast('5桁の番号を入れてください', false);
+  try { await api('settings', { method: 'POST', body: { key: 'tag_last', value: n }, prefer: 'resolution=merge-duplicates' });
+    S.settings.tag_last = n; toast('保存しました'); render(); }
+  catch (e) { toast(e.message, false); }
 }
 async function loadMembers() {
   try {
@@ -676,7 +714,7 @@ function demoInit() {
   DB = {
     locations: L.map(([name, kind]) => ({ name, kind, active: true })),
     categories: ['ポンプ類', '発電機', '照明', '測量機器', '切断・研削', '掘削・圧縮', '運搬・揚重', '足場・仮設', '電動工具', '手工具', 'その他'].map((name, i) => ({ name, sort_order: i })),
-    settings: [{ key: 'overdue_days', value: 30 }],
+    settings: [{ key: 'overdue_days', value: 30 }, { key: 'tag_last', value: 10100 }],
     equipment: [
       mk(10001, '40kgプレート', '3.0 EH09.2', '使用中', '福禄台', 5, '田端雄大'), mk(10002, '70kgプレート', 'MVC-F60S', '在庫中', '置き場'),
       mk(10003, '60kg縦ランマー', 'MT-55', '使用中', '泉の広場', 101, '田仲克弥'), mk(10004, 'デカサンダー', 'GA7011C', '使用中', '福禄台', 4, '田端雄大'),
@@ -698,12 +736,15 @@ async function demoApi(path, method, body) {
   if (tbl === 'v_equipment') return DB.equipment.map(demoView);
   if (tbl === 'locations') { if (method === 'POST') DB.locations.push({ ...body, active: true }); return DB.locations; }
   if (tbl === 'categories') return DB.categories;
-  if (tbl === 'settings') { if (method === 'PATCH') DB.settings[0].value = body.value; return DB.settings; }
+  if (tbl === 'settings') {
+    if (method === 'PATCH') DB.settings[0].value = body.value;
+    if (method === 'POST') { const x = DB.settings.find(z => z.key === body.key); x ? x.value = body.value : DB.settings.push(body); }
+    return DB.settings; }
   if (tbl === 'members') return [{ id: 1, name: '体験ユーザー', role: '管理者', active: true, line_user_id: 'x', line_name: 'demo' }, { id: 2, name: '田端雄大', role: '一般', active: true, line_user_id: 'y' }];
   if (tbl === 'logs') { if (method === 'POST') { DB.logs.unshift({ ...body, at: new Date().toISOString() }); return null; } const id = +(path.match(/equipment_id=eq\.(\d+)/) || [])[1]; return DB.logs.filter(l => !id || l.equipment_id === id); }
   if (tbl === 'maintenance') { const id = +(path.match(/equipment_id=eq\.(\d+)/) || [])[1]; return DB.maintenance.filter(m => m.equipment_id === id); }
   if (tbl === 'equipment') {
-    if (method === 'POST') { const e = { ...body, id: Math.max(...DB.equipment.map(x => x.id)) + 1 }; DB.equipment.push(e); return [e]; }
+    if (method === 'POST') { const e = { ...body, id: body.id || Math.max(...DB.equipment.map(x => x.id)) + 1 }; DB.equipment.push(e); return [e]; }
     if (method === 'PATCH') { const id = +path.match(/id=eq\.(\d+)/)[1]; const e = DB.equipment.find(x => x.id === id); Object.assign(e, body); return [e]; }
   }
   if (tbl === 'rpc/submit_operation') {
