@@ -2,1244 +2,732 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1116">
 <title>機材管理 | ECPGROUP</title>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
 <style>
-:root {
-  --bg:        #0d0f12;
-  --bg2:       #161a1f;
-  --bg3:       #1e2329;
-  --border:    #2a3040;
-  --border2:   #3a4455;
-  --text:      #e8ecf0;
-  --text2:     #8899aa;
-  --text3:     #556677;
-  --accent:    #3b82f6;
-  --accent2:   #1d4ed8;
-  --green:     #22c55e;
-  --green-bg:  #052e16;
-  --amber:     #f59e0b;
-  --amber-bg:  #2d1b00;
-  --red:       #ef4444;
-  --red-bg:    #2d0a0a;
-  --purple:    #a78bfa;
-  --purple-bg: #1e1040;
-  --gray:      #64748b;
-  --radius:    12px;
-  --radius-sm: 8px;
-  --font: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
+:root{
+  --bg:#0e1116; --panel:#161b22; --panel2:#1d2430; --line:#2a3240; --text:#e6edf3; --sub:#8b98a9;
+  --accent:#3b82f6; --ok:#22c55e; --warn:#f59e0b; --ng:#ef4444; --repair:#a78bfa; --gray:#64748b;
+  --r:14px; --safe-b:env(safe-area-inset-bottom,0px);
 }
-
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.5;
-  min-height: 100vh;
-  padding-bottom: 120px;
-}
-
-/* ヘッダー */
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-  padding: 12px 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.header-logo {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: var(--text2);
-  text-transform: uppercase;
-}
-.header-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-/* メインコンテナ */
-.container { padding: 0 16px; }
-
-/* 機材IDセクション（最上部・強調） */
-.id-section {
-  margin: 16px 0;
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-.id-section-header {
-  padding: 12px 16px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--text2);
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.id-input-row {
-  display: flex;
-  align-items: center;
-  gap: 0;
-}
-.id-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  padding: 16px;
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--accent);
-  font-family: 'Courier New', monospace;
-  letter-spacing: 0.05em;
-  width: 100%;
-}
-.id-input::placeholder { color: var(--text3); font-size: 20px; font-weight: 400; }
-.scan-btn {
-  padding: 16px;
-  background: none;
-  border: none;
-  color: var(--text2);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.15s;
-}
-.scan-btn:active { color: var(--accent); }
-.scan-btn svg { width: 28px; height: 28px; }
-
-/* 機材情報プレビュー */
-.kizai-preview {
-  margin: 0 0 12px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  display: none;
-}
-.kizai-preview.visible { display: block; }
-.kizai-preview-inner {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-.kizai-preview-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--bg3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.kizai-preview-icon svg { width: 20px; height: 20px; }
-.kizai-preview-body { flex: 1; min-width: 0; }
-.kizai-preview-name {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text);
-  margin-bottom: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kizai-preview-sub {
-  font-size: 12px;
-  color: var(--text2);
-  margin-bottom: 6px;
-}
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-.status-zaiko   { background: var(--green-bg);  color: var(--green);  }
-.status-shiyochu{ background: var(--amber-bg);  color: var(--amber);  }
-.status-shuri   { background: var(--purple-bg); color: var(--purple); }
-.status-kosho   { background: var(--red-bg);    color: var(--red);    }
-.status-haki    { background: var(--bg3);       color: var(--text3);  }
-
-/* エラー/ローディング */
-.id-status {
-  padding: 8px 16px 12px;
-  font-size: 12px;
-  min-height: 28px;
-}
-.id-status.loading { color: var(--text2); }
-.id-status.error   { color: var(--red); }
-.id-status.success { color: var(--green); }
-
-/* 操作種別 */
-.sosa-section {
-  margin-bottom: 16px;
-}
-.sosa-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--text2);
-  text-transform: uppercase;
-  margin-bottom: 10px;
-  padding-left: 2px;
-}
-.sosa-grid {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-.sosa-btn {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  transition: all 0.15s;
-  -webkit-appearance: none;
-}
-.sosa-btn svg { width: 20px; height: 20px; }
-.sosa-btn span { font-size: 11px; font-weight: 500; color: var(--text2); }
-.sosa-btn.active-mochidashi { background: rgba(59,130,246,0.15); border-color: var(--accent); }
-.sosa-btn.active-mochidashi span { color: var(--accent); }
-.sosa-btn.active-mochidashi svg { color: var(--accent); }
-.sosa-btn.active-henkyaku { background: rgba(34,197,94,0.12); border-color: var(--green); }
-.sosa-btn.active-henkyaku span { color: var(--green); }
-.sosa-btn.active-henkyaku svg { color: var(--green); }
-.sosa-btn.active-ido { background: rgba(245,158,11,0.12); border-color: var(--amber); }
-.sosa-btn.active-ido span { color: var(--amber); }
-.sosa-btn.active-ido svg { color: var(--amber); }
-.sosa-btn.active-shuri { background: rgba(167,139,250,0.12); border-color: var(--purple); }
-.sosa-btn.active-shuri span { color: var(--purple); }
-.sosa-btn.active-shuri svg { color: var(--purple); }
-.sosa-btn.active-haki { background: rgba(239,68,68,0.12); border-color: var(--red); }
-.sosa-btn.active-haki span { color: var(--red); }
-.sosa-btn.active-haki svg { color: var(--red); }
-
-/* フォームカード */
-.form-card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-.form-card-header {
-  padding: 10px 14px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--text2);
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg3);
-}
-.form-row {
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  border-bottom: 1px solid var(--border);
-  min-height: 52px;
-}
-.form-row:last-child { border-bottom: none; }
-.form-row-label {
-  font-size: 13px;
-  color: var(--text2);
-  width: 80px;
-  flex-shrink: 0;
-}
-.form-row-input {
-  flex: 1;
-  background: transparent;
-  border: none;
-  outline: none;
-  padding: 14px 0;
-  font-size: 15px;
-  color: var(--text);
-  font-family: var(--font);
-  width: 100%;
-}
-.form-row-input::placeholder { color: var(--text3); }
-select.form-row-input {
-  -webkit-appearance: none;
-  appearance: none;
-  cursor: pointer;
-}
-.form-row-input:focus { color: var(--text); }
-
-/* 移動先表示ロジック */
-.location-section { display: none; }
-.location-section.visible { display: block; }
-
-/* よく使う場所 */
-.quick-locations {
-  padding: 10px 14px 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  border-top: 1px solid var(--border);
-}
-.quick-loc-btn {
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 5px 12px;
-  font-size: 12px;
-  color: var(--text2);
-  cursor: pointer;
-  -webkit-appearance: none;
-  transition: all 0.15s;
-}
-.quick-loc-btn:active {
-  background: rgba(59,130,246,0.15);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.quick-loc-hint {
-  font-size: 11px;
-  color: var(--text3);
-  padding: 0 14px 8px;
-}
-
-/* 入力者選択 */
-.nyuryokusha-grid {
-  padding: 10px 14px 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.person-btn {
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 6px 14px;
-  font-size: 13px;
-  color: var(--text2);
-  cursor: pointer;
-  -webkit-appearance: none;
-  transition: all 0.15s;
-}
-.person-btn.selected {
-  background: rgba(59,130,246,0.15);
-  border-color: var(--accent);
-  color: var(--accent);
-  font-weight: 600;
-}
-.person-btn.other-btn {
-  border-style: dashed;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.person-btn.other-btn svg { width: 12px; height: 12px; flex-shrink: 0; }
-/* その他 自由入力エリア */
-.other-input-wrap {
-  display: none;
-  padding: 0 14px 12px;
-  border-top: 1px solid var(--border);
-}
-.other-input-wrap.visible { display: block; }
-.other-input {
-  width: 100%;
-  background: var(--bg3);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-  outline: none;
-  padding: 10px 14px;
-  font-size: 15px;
-  color: var(--text);
-  font-family: var(--font);
-}
-.other-input::placeholder { color: var(--text3); }
-.other-input-hint { font-size: 11px; color: var(--text2); margin-bottom: 6px; }
-
-/* 修理先入力（修理依頼選択時のみ表示） */
-.shuri-section { display: none; }
-.shuri-section.visible { display: block; }
-.required-label {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--red);
-  background: var(--red-bg);
-  padding: 2px 6px;
-  border-radius: 4px;
-  margin-left: 6px;
-  vertical-align: middle;
-}
-
-/* 操作履歴プレビュー */
-.log-preview {
-  margin-bottom: 16px;
-  display: none;
-}
-.log-preview.visible { display: block; }
-.log-preview-header {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--text2);
-  text-transform: uppercase;
-  margin-bottom: 8px;
-  padding-left: 2px;
-}
-.log-items { }
-.log-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px;
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  margin-bottom: 6px;
-}
-.log-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-top: 5px;
-  flex-shrink: 0;
-}
-.log-item-body { flex: 1; min-width: 0; }
-.log-item-main { font-size: 13px; color: var(--text); margin-bottom: 2px; }
-.log-item-sub { font-size: 11px; color: var(--text2); }
-
-/* 送信ボタン */
-.submit-area {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 12px 16px;
-  background: linear-gradient(to top, var(--bg) 70%, transparent);
-  z-index: 100;
-}
-.submit-btn {
-  width: 100%;
-  padding: 17px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 16px;
-  font-weight: 700;
-  font-family: var(--font);
-  border: none;
-  border-radius: var(--radius);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: background 0.15s, transform 0.1s;
-  letter-spacing: 0.02em;
-}
-.submit-btn:active { background: var(--accent2); transform: scale(0.98); }
-.submit-btn:disabled { background: var(--bg3); color: var(--text3); }
-
-/* モーダル */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.7);
-  z-index: 200;
-  display: flex;
-  align-items: flex-end;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s;
-}
-.modal-overlay.visible {
-  opacity: 1;
-  pointer-events: all;
-}
-.modal {
-  background: var(--bg2);
-  border-radius: var(--radius) var(--radius) 0 0;
-  width: 100%;
-  padding: 24px 20px 40px;
-  transform: translateY(100%);
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.modal-overlay.visible .modal { transform: translateY(0); }
-.modal-title {
-  font-size: 17px;
-  font-weight: 600;
-  margin-bottom: 8px;
-  text-align: center;
-}
-.modal-sub {
-  font-size: 13px;
-  color: var(--text2);
-  text-align: center;
-  margin-bottom: 20px;
-}
-.modal-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: rgba(34,197,94,0.15);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin: 0 auto 16px;
-}
-.modal-icon.error-icon { background: rgba(239,68,68,0.15); }
-.modal-icon svg { width: 28px; height: 28px; color: var(--green); }
-.modal-icon.error-icon svg { color: var(--red); }
-.modal-close-btn {
-  width: 100%;
-  padding: 15px;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font-size: 15px;
-  font-weight: 600;
-  font-family: var(--font);
-  cursor: pointer;
-}
-
-/* スキャナーモーダル */
-.scanner-modal {
-  position: fixed;
-  inset: 0;
-  background: #000;
-  z-index: 300;
-  display: flex;
-  flex-direction: column;
-  display: none;
-}
-.scanner-modal.active { display: flex; }
-.scanner-header {
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: rgba(0,0,0,0.5);
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  z-index: 10;
-}
-.scanner-header-title { font-size: 16px; font-weight: 600; }
-.scanner-close { background: none; border: none; color: #fff; padding: 8px; cursor: pointer; }
-.scanner-close svg { width: 24px; height: 24px; }
-#scanner-video { width: 100%; height: 100%; object-fit: cover; }
-.scanner-guide {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-.scanner-frame {
-  width: 240px;
-  height: 240px;
-  position: relative;
-}
-.scanner-frame::before, .scanner-frame::after,
-.scanner-corner-bl, .scanner-corner-br {
-  content: '';
-  position: absolute;
-  width: 30px;
-  height: 30px;
-  border-color: #fff;
-  border-style: solid;
-}
-.scanner-frame::before { top: 0; left: 0; border-width: 3px 0 0 3px; }
-.scanner-frame::after  { top: 0; right: 0; border-width: 3px 3px 0 0; }
-.scanner-corner-bl { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
-.scanner-corner-br { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
-.scanner-line {
-  position: absolute;
-  left: 0; right: 0;
-  height: 2px;
-  background: linear-gradient(to right, transparent, rgba(59,130,246,0.8), transparent);
-  animation: scan 2s ease-in-out infinite;
-}
-@keyframes scan {
-  0% { top: 10%; }
-  50% { top: 90%; }
-  100% { top: 10%; }
-}
-.scanner-hint {
-  position: absolute;
-  bottom: 60px;
-  left: 0; right: 0;
-  text-align: center;
-  font-size: 13px;
-  color: rgba(255,255,255,0.7);
-  padding: 0 20px;
-}
-
-/* アニメーション */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-.fade-in { animation: fadeIn 0.2s ease; }
-
-.section-divider {
-  margin: 16px 0 12px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  color: var(--text2);
-  text-transform: uppercase;
-  padding-left: 2px;
-}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;font-size:15px;line-height:1.5}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:720px;margin:0 auto;padding:12px 14px calc(88px + var(--safe-b))}
+header.top{position:sticky;top:0;z-index:20;background:rgba(14,17,22,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 14px}
+header.top h1{font-size:16px;margin:0;font-weight:700;flex:1}
+.who{font-size:12px;color:var(--sub);text-align:right;line-height:1.3}
+.role{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);margin-left:4px}
+.role.r3{color:#fbbf24;border-color:#78350f}.role.r2{color:#93c5fd;border-color:#1e3a8a}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(22,27,34,.97);border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+nav.bottom .in{max-width:720px;margin:0 auto;display:flex}
+nav.bottom button{flex:1;padding:9px 0 10px;color:var(--sub);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.bottom button svg{width:22px;height:22px}
+nav.bottom button.on{color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--sub);font-weight:600;letter-spacing:.02em}
+.row{display:flex;gap:8px;align-items:center}
+.grow{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.line{background:#06c755;border-color:#06c755;color:#fff}
+.btn.danger{background:transparent;border-color:#7f1d1d;color:#fca5a5}
+.btn.block{width:100%}
+.btn.big{padding:16px;font-size:17px;border-radius:14px}
+.btn:disabled{opacity:.4}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+input.fi,select.fi,textarea.fi{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none}
+input.fi:focus,select.fi:focus,textarea.fi:focus{border-color:var(--accent)}
+label.fl{display:block;font-size:12px;color:var(--sub);margin:10px 0 5px}
+.ops{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.op{padding:12px 4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:700;font-size:14px}
+.op.on{color:#fff}
+.op[data-op="持出"].on{background:#1d4ed8;border-color:#3b82f6}
+.op[data-op="返却"].on{background:#15803d;border-color:#22c55e}
+.op[data-op="移動"].on{background:#b45309;border-color:#f59e0b}
+.op[data-op="修理依頼"].on,.op[data-op="修理完了"].on{background:#6d28d9;border-color:#a78bfa}
+.op[data-op="点検"].on{background:#0e7490;border-color:#22d3ee}
+.op[data-op="廃棄"].on{background:#991b1b;border-color:#ef4444}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .id{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:var(--sub);min-width:46px}
+.item .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .warn{font-size:12px;color:var(--warn)}
+.x{width:32px;height:32px;border-radius:10px;color:var(--sub);font-size:20px;line-height:1}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.b-在庫中{background:#052e16;color:#86efac}.b-使用中{background:#172554;color:#93c5fd}.b-修理中{background:#2e1065;color:#c4b5fd}
+.b-故障中{background:#451a03;color:#fdba74}.b-破棄{background:#1f2937;color:#9ca3af}
+.over{color:#fca5a5;font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--sub)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.site{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);margin-bottom:8px;width:100%;text-align:left}
+.site .n{font-size:22px;font-weight:800;min-width:36px;text-align:right}
+.site .al{font-size:12px;padding:3px 8px;border-radius:999px;background:#450a0a;color:#fca5a5;font-weight:700}
+.muted{color:var(--sub);font-size:13px}
+.empty{color:var(--sub);text-align:center;padding:24px 0;font-size:14px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--panel);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + var(--safe-b));border:1px solid var(--line)}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.kv{display:grid;grid-template-columns:88px 1fr;gap:6px 10px;font-size:14px;margin:10px 0}
+.kv div:nth-child(odd){color:var(--sub)}
+.log{font-size:13px;padding:7px 0;border-top:1px solid var(--line)}
+.log b{font-weight:700}
+.photos{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.photos img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);background:#111827;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:90;font-size:14px;max-width:90vw;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.toast.ok{border-color:#166534}.toast.ng{border-color:#7f1d1d}
+.scan{position:fixed;inset:0;background:#000;z-index:80;display:flex;flex-direction:column}
+.scan video{flex:1;width:100%;object-fit:cover;min-height:0}
+.scan .frame{position:absolute;left:50%;top:38%;width:62vmin;height:62vmin;transform:translate(-50%,-50%);border:3px solid rgba(255,255,255,.85);border-radius:18px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none}
+.scan .frame.hit{border-color:var(--ok)}
+.scan .bar{background:#0b0f14;padding:12px 14px calc(14px + var(--safe-b))}
+.scan .last{font-size:14px;min-height:22px;margin-bottom:8px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:10px;color:var(--sub);font-weight:600}
+.seg button.on{background:var(--panel2);color:var(--text)}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td{padding:8px 4px;border-top:1px solid var(--line);vertical-align:middle}
+.center{min-height:80vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;padding:24px}
+.logo{font-size:26px;font-weight:800;letter-spacing:.04em}
+.demo{background:#422006;color:#fcd34d;font-size:12px;text-align:center;padding:4px}
+.res-ok{color:#86efac}.res-ng{color:#fca5a5}
 </style>
 </head>
 <body>
-
-<!-- ヘッダー -->
-<div class="header">
-  <div class="header-logo">ECPGROUP</div>
-  <div class="header-title">機材管理</div>
-  <div style="width:60px"></div>
-</div>
-
-<div class="container">
-
-  <!-- 機材ID入力 -->
-  <div class="id-section">
-    <div class="id-section-header">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h.01M12 7h.01M17 7h.01M7 12h.01M12 12h.01M17 12h.01M7 17h.01M12 17h.01M17 17h.01"/></svg>
-      機材ID
-    </div>
-    <div class="id-input-row">
-      <input type="number" class="id-input" id="kizaiId" placeholder="例: 10001" inputmode="numeric" autocomplete="off">
-      <button class="scan-btn" id="scanBtn" title="QRコードをスキャン" aria-label="QRコードスキャン">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
-          <rect x="7" y="7" width="4" height="4" rx="1"/><rect x="13" y="7" width="4" height="4" rx="1"/><rect x="7" y="13" width="4" height="4" rx="1"/><rect x="13" y="13" width="4" height="4" rx="1"/>
-        </svg>
-      </button>
-    </div>
-    <div class="id-status" id="idStatus"></div>
-  </div>
-
-  <!-- 機材情報プレビュー -->
-  <div class="kizai-preview" id="kizaiPreview">
-    <div class="kizai-preview-inner">
-      <div class="kizai-preview-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-      </div>
-      <div class="kizai-preview-body">
-        <div class="kizai-preview-name" id="previewName">—</div>
-        <div class="kizai-preview-sub" id="previewSub">—</div>
-        <span class="status-badge" id="previewStatus">—</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- 操作種別 -->
-  <div class="sosa-section">
-    <div class="sosa-label">操作種別</div>
-    <div class="sosa-grid">
-      <button class="sosa-btn" data-sosa="持出" onclick="selectSosa(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-        <span>持出</span>
-      </button>
-      <button class="sosa-btn" data-sosa="返却" onclick="selectSosa(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-        <span>返却</span>
-      </button>
-      <button class="sosa-btn" data-sosa="移動" onclick="selectSosa(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M12 7v10M9 10l3-3 3 3"/></svg>
-        <span>移動</span>
-      </button>
-      <button class="sosa-btn" data-sosa="修理依頼" onclick="selectSosa(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-        <span>修理</span>
-      </button>
-      <button class="sosa-btn" data-sosa="廃棄" onclick="selectSosa(this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2"/></svg>
-        <span>廃棄</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- 場所入力（持出・移動のとき表示） -->
-  <div class="location-section" id="locationSection">
-    <div class="form-card">
-      <div class="form-card-header" id="locationLabel">持出先・使用場所</div>
-      <div class="form-row">
-        <div class="form-row-label">場所</div>
-        <input type="text" class="form-row-input" id="bashoTo" placeholder="現場名・場所を入力" autocomplete="off">
-      </div>
-      <div class="quick-loc-hint">よく使う場所:</div>
-      <div class="quick-locations" id="quickLocations">
-        <!-- JSで生成 -->
-      </div>
-    </div>
-  </div>
-
-  <!-- 修理先入力（修理依頼のとき表示） -->
-  <div class="shuri-section" id="shuriSection">
-    <div class="form-card">
-      <div class="form-card-header">
-        修理先・持込先
-        <span class="required-label">必須</span>
-      </div>
-      <div class="form-row">
-        <div class="form-row-label">修理先</div>
-        <input type="text" class="form-row-input" id="shuriSaki" placeholder="例: 大阪レンタル、メーカー修理" autocomplete="off">
-      </div>
-    </div>
-  </div>
-
-  <!-- 入力者 -->
-  <div class="section-divider">入力者</div>
-  <div class="form-card">
-    <div class="nyuryokusha-grid" id="nyuryokushaGrid">
-      <!-- JSで生成 -->
-    </div>
-    <!-- その他 自由入力 -->
-    <div class="other-input-wrap" id="otherInputWrap">
-      <p class="other-input-hint">氏名を入力してください</p>
-      <input type="text" class="other-input" id="otherName" placeholder="例: 山田太郎" autocomplete="off">
-    </div>
-  </div>
-
-  <!-- 備考 -->
-  <div class="section-divider">備考（任意）</div>
-  <div class="form-card">
-    <div class="form-row" style="align-items: flex-start;">
-      <textarea class="form-row-input" id="bikou" rows="3" placeholder="特記事項があれば入力" style="resize:none; padding-top:14px; line-height:1.5;"></textarea>
-    </div>
-  </div>
-
-  <!-- 操作履歴 -->
-  <div class="log-preview" id="logPreview">
-    <div class="log-preview-header">この機材の最近の操作</div>
-    <div class="log-items" id="logItems"></div>
-  </div>
-
-</div><!-- /container -->
-
-<!-- 送信ボタン -->
-<div class="submit-area">
-  <button class="submit-btn" id="submitBtn" onclick="submitForm()" disabled>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-    送信する
-  </button>
-</div>
-
-<!-- 完了モーダル -->
-<div class="modal-overlay" id="successModal">
-  <div class="modal">
-    <div class="modal-icon" id="modalIcon">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-    </div>
-    <div class="modal-title" id="modalTitle">送信しました</div>
-    <div class="modal-sub" id="modalSub"></div>
-    <button class="modal-close-btn" onclick="closeModal()">続けて入力</button>
-  </div>
-</div>
-
-<!-- QRスキャナー -->
-<div class="scanner-modal" id="scannerModal">
-  <div class="scanner-header">
-    <div class="scanner-header-title">QRコードをスキャン</div>
-    <button class="scanner-close" onclick="closeScannerModal()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-  </div>
-  <video id="scanner-video" playsinline autoplay muted></video>
-  <div class="scanner-guide">
-    <div class="scanner-frame">
-      <div class="scanner-corner-bl"></div>
-      <div class="scanner-corner-br"></div>
-      <div class="scanner-line"></div>
-    </div>
-  </div>
-  <div class="scanner-hint">機材タグのQRコードをカメラに向けてください</div>
-</div>
-
+<div id="app"></div>
 <script>
-// ==========================================
-// 設定
-// ==========================================
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxV7rq6sWfcjpeh2aaAjzwW0vdo1K7VZiTA8QNV9qj_ZetIDFqnUSKrn8hQkFkIJ6ionA/exec';
+// ============================================================
+// 機材管理 v2（ECPGROUP）— 1ページアプリ
+//  Supabase（DB・権限）＋ LINEログイン（Edge Function line-login）
+//  ?demo=1 で見本データの体験モード（ログイン不要・保存されない）
+// ============================================================
+const SB = 'https://aahjcbukhbifmrautahf.supabase.co';
+const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFhaGpjYnVraGJpZm1yYXV0YWhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzNDMzMTAsImV4cCI6MjExMTkxOTMxMH0.PzJzFQCiIZerPY_Knpz0MWpUPrQZEMcKforAZskU5gw';
+const LINE_CHANNEL_ID = '2010462402';
+const REDIRECT = location.hostname === 'ecpgroup.github.io' ? 'https://ecpgroup.github.io/kizai/' : location.origin + location.pathname;
+const PHOTO_BUCKET = 'kizai-photos';
+const DEMO = new URLSearchParams(location.search).has('demo');
+const LV = { '一般': 1, '機材管理': 2, '管理者': 3 };
+const OPS = ['持出', '返却', '移動', '修理依頼', '修理完了', '点検', '廃棄'];
+const STATUSES = ['在庫中', '使用中', '修理中', '故障中', '破棄'];
 
-// よく使う場所
-const QUICK_LOCATIONS = ['置き場', '東山置き場', '事務所', '福禄台', '鳥見町', '押熊', '梶川', '保田', '森川', '社用車'];
-
-// ==========================================
-// 初期化
-// ==========================================
-let selectedSosa = null;
-let selectedNyuryokusha = null;
-let kizaiData = null;
-let fetchTimer = null;
-
-window.onload = async () => {
-  // よく使う場所ボタン生成
-  const ql = document.getElementById('quickLocations');
-  QUICK_LOCATIONS.forEach(loc => {
-    const btn = document.createElement('button');
-    btn.className = 'quick-loc-btn';
-    btn.textContent = loc;
-    btn.onclick = () => {
-      document.getElementById('bashoTo').value = loc;
-      checkSubmittable();
-    };
-    ql.appendChild(btn);
-  });
-
-  // その他入力欄のリアルタイムチェック
-  document.getElementById('otherName').addEventListener('input', (e) => {
-    selectedNyuryokusha = e.target.value.trim() || null;
-    checkSubmittable();
-  });
-
-  // 入力者をGASから取得して生成
-  await loadMembers();
-
-  checkSubmittable();
+const S = {
+  token: localStorage.getItem('kizai_token') || '', me: null,
+  tab: 'op', equip: [], byId: {}, locations: [], categories: [], settings: { overdue_days: 30 },
+  cart: [], ver: new Set(), op: '', to: '', note: '', result: '', cost: '', photos: [], busy: false,
+  siteFilterOver: false, site: null, q: '', stFilter: '', members: null,
 };
 
-// GASから入力者を取得してボタン生成
-async function loadMembers() {
-  const ng = document.getElementById('nyuryokushaGrid');
-  ng.innerHTML = '<span style="font-size:12px;color:var(--text3);padding:4px 8px;">読み込み中...</span>';
-
-  try {
-    const res = await fetch(`${GAS_URL}?action=getMembers`);
-    const members = await res.json();
-
-    ng.innerHTML = ''; // クリア
-
-    const lastMember = localStorage.getItem('lastMember');
-
-    if (Array.isArray(members) && members.length > 0) {
-      members.forEach(m => {
-        const name = m['氏名'] || '';
-        if (!name) return;
-        const btn = document.createElement('button');
-        btn.className = 'person-btn' + (name === lastMember ? ' selected' : '');
-        btn.textContent = name;
-        btn.onclick = () => selectMember(btn, name);
-        ng.appendChild(btn);
-        if (name === lastMember) selectedNyuryokusha = name;
-      });
-    } else {
-      ng.innerHTML = '<span style="font-size:12px;color:var(--text3);padding:4px 8px;">入力者マスタに登録がありません</span>';
-    }
-  } catch {
-    ng.innerHTML = '<span style="font-size:12px;color:var(--red);padding:4px 8px;">入力者の取得に失敗しました</span>';
-  }
-
-  // 「その他」ボタンを末尾に追加
-  const otherBtn = document.createElement('button');
-  otherBtn.className = 'person-btn other-btn';
-  otherBtn.id = 'otherPersonBtn';
-  otherBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>その他`;
-  otherBtn.onclick = () => selectOther(otherBtn);
-  document.getElementById('nyuryokushaGrid').appendChild(otherBtn);
-
-  checkSubmittable();
+// ---------- 共通 ----------
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lv = () => LV[S.me?.role] || 0;
+const fmtDate = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const fmtDay = t => { if (!t) return ''; const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
+const photoUrl = p => p ? `${SB}/storage/v1/object/public/${PHOTO_BUCKET}/${p}` : '';
+let toastTimer;
+function toast(msg, ok = true) {
+  let t = $('#toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; document.body.appendChild(t); }
+  t.className = 'toast ' + (ok ? 'ok' : 'ng'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', 2600);
 }
+function buzz() { try { navigator.vibrate && navigator.vibrate(60); } catch (e) {} }
 
-// ==========================================
-// 機材ID入力
-// ==========================================
-document.getElementById('kizaiId').addEventListener('input', (e) => {
-  const id = e.target.value.trim();
-  clearTimeout(fetchTimer);
-
-  if (!id) {
-    resetKizaiPreview();
-    checkSubmittable();
-    return;
-  }
-
-  if (id.length >= 5) {
-    setIdStatus('loading', '機材情報を取得中...');
-    fetchTimer = setTimeout(() => fetchKizai(id), 400);
-  }
-  checkSubmittable();
-});
-
-async function fetchKizai(id) {
-  try {
-    const res = await fetch(`${GAS_URL}?action=getKizai&id=${id}`);
-    const data = await res.json();
-
-    if (data.error) {
-      setIdStatus('error', data.error);
-      resetKizaiPreview();
-      kizaiData = null;
-    } else {
-      kizaiData = data;
-      showKizaiPreview(data);
-      setIdStatus('success', '機材情報を取得しました');
-      fetchLogs(id);
-    }
-  } catch (err) {
-    setIdStatus('error', '通信エラー: GASのURLを確認してください');
-    kizaiData = null;
-  }
-  checkSubmittable();
+// ---------- 通信 ----------
+async function api(path, { method = 'GET', body, prefer } = {}) {
+  if (DEMO) return demoApi(path, method, body);
+  const h = { apikey: ANON, Authorization: 'Bearer ' + S.token, 'Content-Type': 'application/json' };
+  if (prefer) h.Prefer = prefer;
+  const r = await fetch(`${SB}/rest/v1/${path}`, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const txt = await r.text(); const data = txt ? JSON.parse(txt) : null;
+  if (r.status === 401) { logout(true); throw new Error('ログインし直してください'); }
+  if (!r.ok) throw new Error(data?.message || data?.error || ('通信エラー ' + r.status));
+  return data;
 }
-
-function setIdStatus(type, msg) {
-  const el = document.getElementById('idStatus');
-  el.className = 'id-status ' + type;
-  el.textContent = msg;
+const rpc = (fn, args) => api('rpc/' + fn, { method: 'POST', body: args });
+async function edge(body, token) {
+  const h = { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json' };
+  if (token) h['x-kizai-token'] = token;
+  const r = await fetch(`${SB}/functions/v1/line-login`, { method: 'POST', headers: h, body: JSON.stringify(body) });
+  let d = null; try { d = await r.json(); } catch (e) {}
+  return d || { ok: false, error: 'サーバー応答なし（' + r.status + '）' };
 }
-
-function showKizaiPreview(data) {
-  const preview = document.getElementById('kizaiPreview');
-  document.getElementById('previewName').textContent = data['機材名'] || '（機材名なし）';
-  const kataban = data['型番'] ? `型番: ${data['型番']}　` : '';
-  document.getElementById('previewSub').textContent = `${kataban}現在地: ${data['使用場所'] || '—'}`;
-
-  const jotai = data['状態'] || '不明';
-  const statusEl = document.getElementById('previewStatus');
-  statusEl.textContent = jotai;
-  statusEl.className = 'status-badge ' + getStatusClass(jotai);
-
-  preview.classList.add('visible');
-  preview.classList.add('fade-in');
+async function uploadPhoto(file, prefix) {
+  const blob = await shrink(file, 1600, .8);
+  const path = `${prefix}/${new Date().toISOString().slice(0, 10)}_${Math.random().toString(36).slice(2, 9)}.jpg`;
+  if (DEMO) return path;
+  const r = await fetch(`${SB}/storage/v1/object/${PHOTO_BUCKET}/${path}`, {
+    method: 'POST', headers: { apikey: ANON, Authorization: 'Bearer ' + S.token, 'Content-Type': 'image/jpeg' }, body: blob });
+  if (!r.ok) throw new Error('写真のアップロードに失敗しました');
+  return path;
 }
-
-function resetKizaiPreview() {
-  document.getElementById('kizaiPreview').classList.remove('visible');
-  document.getElementById('logPreview').classList.remove('visible');
-  document.getElementById('idStatus').className = 'id-status';
-  document.getElementById('idStatus').textContent = '';
-  kizaiData = null;
-}
-
-function getStatusClass(jotai) {
-  switch (jotai) {
-    case '在庫中': return 'status-zaiko';
-    case '使用中': return 'status-shiyochu';
-    case '修理中': return 'status-shuri';
-    case '故障中': return 'status-kosho';
-    case '破棄':   return 'status-haki';
-    default:       return 'status-haki';
-  }
-}
-
-// ==========================================
-// 操作ログ取得
-// ==========================================
-async function fetchLogs(id) {
-  try {
-    const res = await fetch(`${GAS_URL}?action=getLogs&id=${id}&limit=3`);
-    const logs = await res.json();
-    if (!Array.isArray(logs) || logs.length === 0) return;
-
-    const container = document.getElementById('logItems');
-    container.innerHTML = '';
-    logs.forEach(log => {
-      const item = document.createElement('div');
-      item.className = 'log-item fade-in';
-
-      const dotColor = getSosaColor(log['操作種別']);
-      const bashoText = log['移動先/持出先'] ? ` → ${log['移動先/持出先']}` : '';
-
-      item.innerHTML = `
-        <div class="log-dot" style="background:${dotColor}"></div>
-        <div class="log-item-body">
-          <div class="log-item-main">${log['操作種別'] || '—'}${bashoText}</div>
-          <div class="log-item-sub">${log['操作日時'] || ''} ・ ${log['入力者'] || ''}</div>
-        </div>`;
-      container.appendChild(item);
-    });
-
-    document.getElementById('logPreview').classList.add('visible');
-  } catch (e) { /* ログ取得失敗は無視 */ }
-}
-
-function getSosaColor(sosa) {
-  switch (sosa) {
-    case '持出': return '#3b82f6';
-    case '返却': return '#22c55e';
-    case '移動': return '#f59e0b';
-    case '修理依頼': return '#a78bfa';
-    case '廃棄': return '#ef4444';
-    default: return '#64748b';
-  }
-}
-
-// ==========================================
-// 操作種別選択
-// ==========================================
-function selectSosa(btn) {
-  selectedSosa = btn.dataset.sosa;
-
-  // 全ボタンのクラスリセット
-  document.querySelectorAll('.sosa-btn').forEach(b => {
-    b.className = 'sosa-btn';
+function shrink(file, max, q) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? res(b) : rej(new Error('画像変換失敗')), 'image/jpeg', q);
+    };
+    img.onerror = () => rej(new Error('画像を読めません')); img.src = u;
   });
+}
 
-  // アクティブクラス付与
-  const classMap = {
-    '持出': 'active-mochidashi',
-    '返却': 'active-henkyaku',
-    '移動': 'active-ido',
-    '修理依頼': 'active-shuri',
-    '廃棄': 'active-haki'
+// ---------- ログイン ----------
+function lineLogin() {
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  sessionStorage.setItem('kizai_state', state);
+  const p = new URLSearchParams({ response_type: 'code', client_id: LINE_CHANNEL_ID, redirect_uri: REDIRECT, state, scope: 'profile openid' });
+  location.href = 'https://access.line.me/oauth2/v2.1/authorize?' + p;
+}
+function logout(silent) {
+  localStorage.removeItem('kizai_token'); S.token = ''; S.me = null;
+  if (!silent) renderLogin();
+}
+async function boot() {
+  if (DEMO) { S.me = { id: 1, name: '体験ユーザー', role: '管理者' }; demoInit(); await loadAll(); return render(); }
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('code')) {
+    const code = qs.get('code'), st = qs.get('state');
+    history.replaceState({}, '', location.pathname);
+    if (st !== sessionStorage.getItem('kizai_state')) return renderLogin('ログインをやり直してください（状態不一致）');
+    renderMsg('ログイン中…');
+    const r = await edge({ action: 'login', code, redirectUri: REDIRECT });
+    if (r.ok) { setSession(r); return start(); }
+    if (r.status === 'unlinked') return renderLink(r);
+    return renderLogin('ログイン失敗：' + (r.error || ''));
+  }
+  if (qs.get('error')) { history.replaceState({}, '', location.pathname); return renderLogin('LINEログインがキャンセルされました'); }
+  if (!S.token) return renderLogin();
+  renderMsg('読み込み中…');
+  const r = await edge({ action: 'me' }, S.token);
+  if (!r.ok) { logout(true); return renderLogin('ログインの有効期限が切れました'); }
+  S.me = r.member; start();
+}
+function setSession(r) { S.token = r.token; S.me = r.member; localStorage.setItem('kizai_token', r.token); }
+async function start() {
+  renderMsg('読み込み中…');
+  try { await loadAll(); render(); } catch (e) { renderMsg('読み込みに失敗しました：' + e.message, true); }
+}
+function renderMsg(m, retry) {
+  $('#app').innerHTML = `<div class="center"><div class="logo">機材管理</div><div class="muted">${esc(m)}</div>${retry ? '<button class="btn" onclick="location.reload()">再読み込み</button>' : ''}</div>`;
+}
+function renderLogin(err) {
+  $('#app').innerHTML = `<div class="center">
+    <div class="logo">機材管理</div><div class="muted">ECPGROUP</div>
+    ${err ? `<div class="res-ng" style="font-size:14px">${esc(err)}</div>` : ''}
+    <button class="btn line big" style="min-width:260px" onclick="lineLogin()">LINEでログイン</button>
+    <div class="muted" style="max-width:300px">配員・配車ボードと同じLINEで入れます。<br>初めての人は名前を選んで初回コードを入れてください。</div>
+  </div>`;
+}
+function renderLink(r) {
+  const c = r.candidates || [];
+  $('#app').innerHTML = `<div class="wrap" style="padding-top:28px">
+    <div class="card"><h2>初回の紐付け</h2>
+      <div class="muted">LINE「${esc(r.lineName)}」さん、あなたの名前を選んでください。</div>
+      <label class="fl">名前</label>
+      <select class="fi" id="lk-m"><option value="">選択してください</option>${c.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
+      ${c.length ? '' : '<div class="muted" style="margin-top:8px">選べる名前がありません。管理者に登録を頼んでください。</div>'}
+      <label class="fl">初回コード</label>
+      <input class="fi" id="lk-c" autocomplete="off" placeholder="管理者から聞いたコード">
+      <div id="lk-e" class="res-ng" style="margin-top:8px;font-size:13px"></div>
+      <button class="btn primary block" style="margin-top:14px" id="lk-b">紐付けてはじめる</button>
+    </div></div>`;
+  $('#lk-b').onclick = async () => {
+    const memberId = +$('#lk-m').value, linkCode = $('#lk-c').value.trim();
+    if (!memberId || !linkCode) { $('#lk-e').textContent = '名前とコードを入れてください'; return; }
+    $('#lk-b').disabled = true;
+    const x = await edge({ action: 'link', ticket: r.ticket, memberId, linkCode });
+    if (x.ok) { setSession(x); start(); } else { $('#lk-e').textContent = x.error || '紐付けに失敗しました'; $('#lk-b').disabled = false; }
   };
-  btn.classList.add(classMap[selectedSosa] || '');
-
-  // 場所入力の表示制御
-  const loc = document.getElementById('locationSection');
-  const label = document.getElementById('locationLabel');
-  const bashoTo = document.getElementById('bashoTo');
-
-  if (['持出', '移動'].includes(selectedSosa)) {
-    loc.classList.add('visible');
-    label.textContent = selectedSosa === '持出' ? '持出先・使用場所' : '移動先';
-    bashoTo.placeholder = selectedSosa === '持出' ? '例: 福禄台、押熊' : '移動先の場所を入力';
-    document.getElementById('shuriSection').classList.remove('visible');
-  } else if (selectedSosa === '返却') {
-    loc.classList.add('visible');
-    label.textContent = '返却先';
-    bashoTo.value = '置き場';
-    bashoTo.placeholder = '返却先（デフォルト: 置き場）';
-    document.getElementById('shuriSection').classList.remove('visible');
-  } else if (selectedSosa === '修理依頼') {
-    loc.classList.remove('visible');
-    bashoTo.value = '';
-    document.getElementById('shuriSection').classList.add('visible');
-    document.getElementById('shuriSaki').focus();
-  } else {
-    loc.classList.remove('visible');
-    bashoTo.value = '';
-    document.getElementById('shuriSection').classList.remove('visible');
-  }
-
-  checkSubmittable();
 }
 
-// ==========================================
-// 入力者選択
-// ==========================================
-function selectMember(btn, name) {
-  document.querySelectorAll('.person-btn').forEach(b => b.classList.remove('selected'));
-  btn.classList.add('selected');
-  selectedNyuryokusha = name;
-  localStorage.setItem('lastMember', name);
-  // その他入力を隠す
-  document.getElementById('otherInputWrap').classList.remove('visible');
-  document.getElementById('otherName').value = '';
-  checkSubmittable();
+// ---------- データ ----------
+async function loadAll() {
+  const [eq, loc, cat, st] = await Promise.all([
+    api('v_equipment?select=*&order=id'),
+    api('locations?select=*&active=eq.true&order=kind,name'),
+    api('categories?select=*&order=sort_order'),
+    api('settings?select=*'),
+  ]);
+  S.equip = eq; S.byId = Object.fromEntries(eq.map(e => [e.id, e]));
+  S.locations = loc; S.categories = cat;
+  (st || []).forEach(s => S.settings[s.key] = s.value);
+}
+async function reloadEquip() {
+  const eq = await api('v_equipment?select=*&order=id');
+  S.equip = eq; S.byId = Object.fromEntries(eq.map(e => [e.id, e]));
+  S.cart = S.cart.filter(id => S.byId[id]);
 }
 
-function selectOther(btn) {
-  document.querySelectorAll('.person-btn').forEach(b => b.classList.remove('selected'));
-  btn.classList.add('selected');
-  selectedNyuryokusha = null;
-  // その他入力を表示してフォーカス
-  document.getElementById('otherInputWrap').classList.add('visible');
-  document.getElementById('otherName').focus();
-  checkSubmittable();
+// ---------- 画面全体 ----------
+const ICON = {
+  op: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>',
+  site: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>',
+  admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+};
+function render() {
+  const tabs = [['op', '操作'], ['site', '現場'], ['list', '機材']]; if (lv() >= 2) tabs.push(['admin', '管理']);
+  if (!tabs.find(t => t[0] === S.tab)) S.tab = 'op';
+  const overN = S.equip.filter(e => e.overdue).length;
+  $('#app').innerHTML = `
+    ${DEMO ? '<div class="demo">体験モード：見本データです。操作しても保存されません</div>' : ''}
+    <header class="top"><div class="in"><h1>機材管理</h1>
+      <div class="who">${esc(S.me.name)}<span class="role r${lv()}">${esc(S.me.role)}</span><br>
+      <a href="#" style="color:var(--sub)" onclick="event.preventDefault();if(confirm('ログアウトしますか？'))logout()">ログアウト</a></div></div></header>
+    <div class="wrap" id="view"></div>
+    <nav class="bottom"><div class="in">${tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[k]}${l}${k === 'site' && overN ? ` <span style="color:var(--ng)">●</span>` : ''}</button>`).join('')}</div></nav>`;
+  ({ op: viewOp, site: viewSite, list: viewList, admin: viewAdmin })[S.tab]();
 }
+function go(t) { S.tab = t; if (t !== 'site') S.site = null; render(); window.scrollTo(0, 0); }
 
-// ==========================================
-// 送信可否チェック
-// ==========================================
-function checkSubmittable() {
-  const id = document.getElementById('kizaiId').value.trim();
-  const bashoTo = document.getElementById('bashoTo').value.trim();
-  const shuriSaki = document.getElementById('shuriSaki').value.trim();
-  const btn = document.getElementById('submitBtn');
-
-  let ok = id && selectedSosa && selectedNyuryokusha;
-
-  // 持出・移動は場所必須
-  if (['持出', '移動'].includes(selectedSosa) && !bashoTo) ok = false;
-
-  // 修理依頼は修理先必須
-  if (selectedSosa === '修理依頼' && !shuriSaki) ok = false;
-
-  btn.disabled = !ok;
+// ---------- 操作タブ ----------
+function warnFor(e, op) {
+  if (!e) return '未登録のID';
+  if (e.status === '破棄') return '廃棄済み';
+  if (op === '持出' && e.status === '使用中') return `既に持出中（${e.location}）→「移動」を使ってください`;
+  if (op === '持出' && (e.status === '修理中' || e.status === '故障中')) return e.status + 'のため持出不可';
+  if (op === '修理完了' && e.status !== '修理中') return '修理中ではありません';
+  if (op === '廃棄' && lv() < 2) return '廃棄は機材管理以上';
+  return '';
 }
-
-document.getElementById('bashoTo').addEventListener('input', checkSubmittable);
-document.getElementById('shuriSaki').addEventListener('input', checkSubmittable);
-
-// ==========================================
-// 送信
-// ==========================================
-async function submitForm() {
-  const btn = document.getElementById('submitBtn');
-  btn.disabled = true;
-  btn.textContent = '送信中...';
-
-  const id = document.getElementById('kizaiId').value.trim();
-  const bashoTo = document.getElementById('bashoTo').value.trim();
-  const shuriSaki = document.getElementById('shuriSaki').value.trim();
-  const bikou = document.getElementById('bikou').value.trim();
-
-  // その他入力者をlocalStorageに記録しない（一時的な使用のため）
-  const nyuryokushaName = selectedNyuryokusha;
-
-  // 修理依頼の場合は修理先を移動先として記録
-  const bashoToFinal = selectedSosa === '修理依頼' ? shuriSaki : bashoTo;
-
-  const payload = {
-    action: 'submitLog',
-    id: id,
-    kizaiName: kizaiData ? kizaiData['機材名'] : '',
-    sosa: selectedSosa,
-    bashoFrom: kizaiData ? kizaiData['使用場所'] : '',
-    bashoTo: bashoToFinal,
-    nyuryokusha: nyuryokushaName,
-    bikou: bikou
-  };
-
+function viewOp() {
+  const v = $('#view'); const op = S.op;
+  const needTo = ['持出', '移動', '修理依頼'].includes(op), optTo = ['返却', '修理完了'].includes(op);
+  const toLabel = { 持出: '持出先（現場）', 移動: '移動先', 修理依頼: '修理先', 返却: '返却先', 修理完了: '戻し先' }[op] || '';
+  const kinds = { 持出: '現場', 移動: '', 修理依頼: '修理先', 返却: '置き場', 修理完了: '置き場' }[op];
+  const locOpts = S.locations.filter(l => !kinds || l.kind === kinds);
+  const okCount = sendable().length, unver = S.cart.filter(id => S.byId[id] && !S.ver.has(id)).length;
+  v.innerHTML = `
+    <div class="card">
+      <label class="fl" style="margin-top:0">機材のタグの番号</label>
+      <div class="row">
+        <input class="fi grow" id="mid" inputmode="numeric" enterkeyhint="next" placeholder="例 10001" style="font-size:24px;font-weight:700;letter-spacing:.08em;padding:12px 14px" onkeydown="if(event.key==='Enter')addManual()">
+        <button class="btn primary" style="padding:14px 20px;font-size:17px" onclick="addManual()">追加</button>
+      </div>
+      <div class="row" style="margin-top:8px"><div class="muted grow" style="font-size:12px">続けて何台でも入れられます（入れるたびに名前を確認）</div>
+        <button class="btn sm" onclick="openScanner()" title="QRラベルを貼った機材用">QR</button></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:4px"><h2 class="grow" style="margin:0">選んだ機材 ${S.cart.length}台</h2>
+        ${S.cart.length ? '<button class="btn sm" onclick="S.cart=[];S.ver.clear();render()">全部はずす</button>' : ''}</div>
+      ${unver ? `<div class="warn" style="margin:4px 0 6px">一覧から選んだ機材が${unver}台あります。実物のタグの番号を入れて確認してください（確認した機材だけ送信します）</div>` : ''}
+      ${S.cart.length ? S.cart.map(id => { const e = S.byId[id], w = op ? warnFor(e, op) : (e ? '' : '未登録のID'); return `
+        <div class="item"><div class="id">${id}</div>
+          <div class="grow" onclick="${e ? `openDetail(${id})` : ''}"><div class="nm">${esc(e?.name || '—')}</div>
+            <div class="meta">${e ? `<span class="badge b-${e.status}">${e.status}</span> ${esc(e.location)}${e.days_out != null && e.status === '使用中' ? ` ・${e.days_out}日` : ''}` : ''}</div>
+            ${w ? `<div class="warn">⚠ ${esc(w)}</div>` : ''}
+            ${e && !S.ver.has(id) ? `<div class="row" style="margin-top:6px" onclick="event.stopPropagation()">
+              <span class="warn" style="white-space:nowrap">タグ未確認</span>
+              <input class="fi" style="padding:7px 10px" inputmode="numeric" placeholder="タグの番号を入力" onkeydown="if(event.key==='Enter')verifyTag(${id},this)" onblur="this.value&&verifyTag(${id},this)"></div>`
+              : (e ? '<div class="meta" style="color:var(--ok)">✓ タグ確認済み</div>' : '')}</div>
+          <button class="x" onclick="rmCart(${id})">×</button></div>`; }).join('') : '<div class="empty">タグの番号を入れてください</div>'}
+    </div>
+    <div class="card"><h2>操作</h2>
+      <div class="ops">${OPS.filter(o => o !== '廃棄' || lv() >= 2).map(o => `<button class="op ${op === o ? 'on' : ''}" data-op="${o}" onclick="setOp('${o}')">${o}</button>`).join('')}</div>
+      ${op ? `
+        ${needTo || optTo ? `<label class="fl">${toLabel}${needTo ? ' <span class="res-ng">必須</span>' : '（空欄なら置き場）'}</label>
+          <input class="fi" id="to" list="locs" value="${esc(S.to)}" placeholder="${needTo ? '例：福禄台' : '置き場'}" oninput="S.to=this.value;upd()">
+          <datalist id="locs">${locOpts.map(l => `<option value="${esc(l.name)}">`).join('')}</datalist>` : ''}
+        ${op === '点検' ? `<label class="fl">点検結果</label><div class="seg">${['良', '要修理'].map(x => `<button class="${(S.result || '良') === x ? 'on' : ''}" onclick="S.result='${x}';render()">${x}</button>`).join('')}</div>` : ''}
+        ${op === '修理完了' ? `<label class="fl">修理内容</label><input class="fi" value="${esc(S.result)}" oninput="S.result=this.value" placeholder="例：ベアリング交換">
+          <label class="fl">修理費用（円）</label><input class="fi" inputmode="numeric" value="${esc(S.cost)}" oninput="S.cost=this.value.replace(/[^0-9]/g,'')" placeholder="例：12000">` : ''}
+        <label class="fl">備考</label><input class="fi" value="${esc(S.note)}" oninput="S.note=this.value" placeholder="任意">
+        ${['修理依頼', '修理完了', '点検', '廃棄'].includes(op) ? `<label class="fl">写真（任意）</label>
+          <div class="photos">${S.photos.map((p, i) => `<img src="${p.preview}" onclick="S.photos.splice(${i},1);render()" title="タップで削除">`).join('')}
+          <label class="btn sm" style="height:72px;width:72px;flex-direction:column">＋<span style="font-size:11px">撮影</span><input type="file" accept="image/*" capture="environment" hidden onchange="addPhoto(this)"></label></div>` : ''}
+        <button class="btn primary big block" style="margin-top:16px" id="go" onclick="submitOp()">${op}する（確認済み ${okCount}台）</button>
+        ${unver ? `<div class="muted" style="text-align:center;margin-top:6px">タグ未確認の${unver}台は送信されません</div>` : ''}
+      ` : '<div class="muted" style="margin-top:10px">操作を選んでください</div>'}
+    </div>`;
+  upd();
+}
+const sendable = () => S.cart.filter(id => !warnFor(S.byId[id], S.op) && S.ver.has(id));
+function upd() {
+  const b = $('#go'); if (!b) return;
+  const okCount = sendable().length;
+  const needTo = ['持出', '移動', '修理依頼'].includes(S.op);
+  b.disabled = S.busy || !okCount || (needTo && !S.to.trim());
+}
+function setOp(o) { S.op = o; S.to = ''; S.result = ''; S.cost = ''; render(); }
+// verified=true：QR読取・ID手入力（実物のタグを見て入れた）／false：一覧から選んだ
+function addToCart(id, quiet, verified) {
+  id = +id; if (!id) return false;
+  if (verified) S.ver.add(id);
+  if (S.cart.includes(id)) { if (!quiet) toast(id + ' は追加済みです', false); return false; }
+  S.cart.push(id); return true;
+}
+function verifyTag(id, inp) {
+  const v = inp.value.trim(); if (!v) return;
+  if (+v === id) { S.ver.add(id); buzz(); toast(`✓ ${id} ${S.byId[id]?.name || ''} を確認しました`); render(); setTimeout(() => $('input[placeholder="タグの番号を入力"]')?.focus(), 0); }
+  else { inp.value = ''; toast(`タグ番号が違います（${v}）。この行の機材は ${id} です`, false); inp.focus(); }
+}
+function addManual() {
+  const v = $('#mid').value.trim(); if (!/^\d{1,6}$/.test(v)) return toast('IDは数字で入れてください', false);
+  if (addToCart(v, false, true)) { const e = S.byId[+v]; toast(e ? `追加：${v} ${e.name}` : `${v} は未登録のIDです`, !!e); }
+  render(); setTimeout(() => $('#mid')?.focus(), 0);
+}
+function rmCart(id) { S.cart = S.cart.filter(x => x !== id); S.ver.delete(id); render(); }
+async function addPhoto(inp) {
+  const f = inp.files[0]; if (!f) return;
+  S.photos.push({ file: f, preview: URL.createObjectURL(f) }); render();
+}
+async function submitOp() {
+  const op = S.op, ids = sendable();
+  if (!ids.length) return;
+  if (op === '廃棄' && !confirm(`${ids.length}台を廃棄にします。よろしいですか？`)) return;
+  S.busy = true; upd(); $('#go').textContent = '送信中…';
   try {
-    const res = await fetch(GAS_URL, {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    });
-    const result = await res.json();
-
-    if (result.error) {
-      showModal(false, 'エラーが発生しました', result.error);
-    } else {
-      const bashoMsg = bashoTo ? ` → ${bashoTo}` : '';
-      showModal(true, `${selectedSosa}を記録しました`, `ID: ${id} ・ ${selectedNyuryokusha}${bashoMsg}`);
-      resetForm();
-    }
-  } catch (err) {
-    showModal(false, '通信エラー', 'ネットワークを確認してください');
-  }
-
-  btn.disabled = false;
-  btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>送信する`;
+    const paths = [];
+    for (const p of S.photos) paths.push(await uploadPhoto(p.file, 'op'));
+    const res = await rpc('submit_operation', {
+      p_ids: ids, p_op: op, p_to: S.to.trim() || null, p_note: S.note.trim(),
+      p_photos: paths, p_result: op === '点検' ? (S.result || '良') : (S.result.trim() || null), p_cost: S.cost ? +S.cost : null });
+    const okIds = res.filter(r => r.ok).map(r => r.id), ng = res.filter(r => !r.ok);
+    S.cart = S.cart.filter(id => !okIds.includes(id)); okIds.forEach(id => S.ver.delete(id));
+    S.note = ''; S.photos = []; S.result = ''; S.cost = '';
+    await reloadEquip();
+    showResult(op, okIds, ng);
+  } catch (e) { toast(e.message, false); }
+  S.busy = false; render();
+}
+function showResult(op, okIds, ng) {
+  sheet(`<h3>${op}：${okIds.length}台 完了</h3>
+    ${okIds.length ? `<div class="res-ok" style="margin:8px 0">${okIds.map(id => `${id} ${esc(S.byId[id]?.name || '')}`).join('<br>')}</div>` : ''}
+    ${ng.length ? `<div class="res-ng" style="margin:8px 0">できなかった機材：<br>${ng.map(r => `${r.id}：${esc(r.message)}`).join('<br>')}</div>` : ''}
+    <button class="btn primary block" style="margin-top:12px" onclick="closeSheet()">OK</button>`);
 }
 
-// ==========================================
-// フォームリセット（入力者は維持）
-// ==========================================
-function resetForm() {
-  document.getElementById('kizaiId').value = '';
-  document.getElementById('bashoTo').value = '';
-  document.getElementById('shuriSaki').value = '';
-  document.getElementById('bikou').value = '';
-  document.getElementById('otherName').value = '';
-  document.getElementById('otherInputWrap').classList.remove('visible');
-  selectedSosa = null;
-  kizaiData = null;
-  document.querySelectorAll('.sosa-btn').forEach(b => b.className = 'sosa-btn');
-  document.getElementById('locationSection').classList.remove('visible');
-  document.getElementById('shuriSection').classList.remove('visible');
-  resetKizaiPreview();
-  checkSubmittable();
-}
-
-// ==========================================
-// モーダル
-// ==========================================
-function showModal(success, title, sub) {
-  const overlay = document.getElementById('successModal');
-  const icon = document.getElementById('modalIcon');
-  document.getElementById('modalTitle').textContent = title;
-  document.getElementById('modalSub').textContent = sub;
-
-  if (success) {
-    icon.className = 'modal-icon';
-    icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--green')}" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>`;
-  } else {
-    icon.className = 'modal-icon error-icon';
-    icon.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="${getComputedStyle(document.documentElement).getPropertyValue('--red')}" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
-  }
-  overlay.classList.add('visible');
-}
-
-function closeModal() {
-  document.getElementById('successModal').classList.remove('visible');
-}
-
-// ==========================================
-// QRスキャナー
-// ==========================================
-let scannerStream = null;
-
-document.getElementById('scanBtn').addEventListener('click', openScannerModal);
-
-async function openScannerModal() {
-  if (!('BarcodeDetector' in window)) {
-    alert('このブラウザはQRスキャンに対応していません。\niOS Safariまたは最新のChromeをご利用ください。');
-    return;
-  }
-
+// ---------- QR連続スキャン ----------
+let scanStream = null, scanRun = false, lastHit = {};
+async function openScanner() {
+  const el = document.createElement('div'); el.className = 'scan'; el.id = 'scan';
+  el.innerHTML = `<video playsinline muted></video><div class="frame"></div>
+    <div class="bar"><div class="last" id="scan-last">QRコードを枠に入れてください</div>
+      <div class="row"><div class="grow muted" id="scan-n">選択中 ${S.cart.length}台</div>
+      <button class="btn primary" onclick="closeScanner()">読み取り終了</button></div></div>`;
+  document.body.appendChild(el);
   try {
-    scannerStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
-    });
-    const video = document.getElementById('scanner-video');
-    video.srcObject = scannerStream;
-    document.getElementById('scannerModal').classList.add('active');
-    startBarcodeDetection(video);
-  } catch (err) {
-    alert('カメラの使用許可が必要です');
-  }
-}
-
-async function startBarcodeDetection(video) {
-  const detector = new BarcodeDetector({ formats: ['qr_code'] });
-  let scanning = true;
-
-  const detect = async () => {
-    if (!scanning) return;
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) { closeScanner(); return toast('カメラを使えません（ブラウザの許可を確認）', false); }
+  const video = $('video', el); video.srcObject = scanStream; await video.play().catch(() => {});
+  scanRun = true;
+  const useNative = 'BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats?.().catch(() => []) || []).includes('qr_code');
+  const det = useNative ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const loop = async () => {
+    if (!scanRun) return;
     try {
-      const barcodes = await detector.detect(video);
-      if (barcodes.length > 0) {
-        const raw = barcodes[0].rawValue;
-        // QRコードから機材IDを抽出（数字のみ or "ID:10001" 形式に対応）
-        const match = raw.match(/\d{5}/);
-        if (match) {
-          scanning = false;
-          closeScannerModal();
-          document.getElementById('kizaiId').value = match[0];
-          setIdStatus('loading', '機材情報を取得中...');
-          fetchKizai(match[0]);
-        }
+      let raw = null;
+      if (det) { const b = await det.detect(video); if (b.length) raw = b[0].rawValue; }
+      else if (window.jsQR && video.videoWidth) {
+        const w = 640, h = Math.round(video.videoHeight * 640 / video.videoWidth); cv.width = w; cv.height = h;
+        cx.drawImage(video, 0, 0, w, h); const c = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' }); if (c) raw = c.data;
       }
-    } catch (e) { /* 検出失敗は継続 */ }
-    if (scanning) requestAnimationFrame(detect);
+      if (raw) onScan(raw);
+    } catch (e) {}
+    setTimeout(loop, det ? 120 : 200);
   };
-  requestAnimationFrame(detect);
+  loop();
+}
+function onScan(raw) {
+  const m = String(raw).match(/\d{5}/); if (!m) return;
+  const id = +m[0], now = Date.now();
+  if (lastHit[id] && now - lastHit[id] < 2500) return; lastHit[id] = now;
+  const wasUnver = S.cart.includes(id) && !S.ver.has(id);
+  const added = addToCart(id, true, true), e = S.byId[id];
+  const f = $('#scan .frame'); f.classList.add('hit'); setTimeout(() => f.classList.remove('hit'), 300);
+  if (added || wasUnver) buzz();
+  $('#scan-last').innerHTML = wasUnver ? `<span class="res-ok">✓ ${id} ${esc(e?.name || '')} を確認</span>` : added
+    ? (e ? `<span class="res-ok">＋ ${id} ${esc(e.name)}</span> <span class="muted">${e.status}・${esc(e.location)}</span>` : `<span class="res-ng">${id} は未登録のIDです</span>`)
+    : `<span class="muted">${id} は追加済み</span>`;
+  const un = S.cart.filter(i => S.byId[i] && !S.ver.has(i)).length;
+  $('#scan-n').textContent = `選択中 ${S.cart.length}台` + (un ? `（タグ未確認 ${un}）` : '');
+}
+function closeScanner() {
+  scanRun = false; if (scanStream) scanStream.getTracks().forEach(t => t.stop()); scanStream = null;
+  $('#scan')?.remove(); render();
 }
 
-function closeScannerModal() {
-  if (scannerStream) {
-    scannerStream.getTracks().forEach(t => t.stop());
-    scannerStream = null;
-  }
-  document.getElementById('scannerModal').classList.remove('active');
+// ---------- 現場タブ ----------
+function viewSite() {
+  const v = $('#view');
+  if (S.site != null) return viewSiteDetail();
+  const live = S.equip.filter(e => e.status !== '破棄');
+  const groups = {}; live.forEach(e => (groups[e.location] ||= []).push(e));
+  const kindOf = n => S.locations.find(l => l.name === n)?.kind || '現場';
+  let list = Object.entries(groups).map(([name, arr]) => ({ name, kind: kindOf(name), arr, over: arr.filter(e => e.overdue).length,
+    oldest: Math.max(0, ...arr.map(e => e.status === '使用中' ? (e.days_out || 0) : 0)) }));
+  if (S.siteFilterOver) list = list.filter(g => g.over);
+  const sortK = g => (g.kind === '現場' ? 0 : g.kind === '修理先' ? 1 : 2);
+  list.sort((a, b) => sortK(a) - sortK(b) || b.over - a.over || b.arr.length - a.arr.length);
+  const overAll = live.filter(e => e.overdue).length;
+  v.innerHTML = `
+    <div class="card"><div class="row"><div class="grow"><div style="font-size:13px;color:var(--sub)">持出中</div>
+      <div style="font-size:26px;font-weight:800">${live.filter(e => e.status === '使用中').length}<span style="font-size:14px;font-weight:400"> 台</span></div></div>
+      <div class="grow"><div style="font-size:13px;color:var(--sub)">${S.settings.overdue_days}日超の未返却</div>
+      <div style="font-size:26px;font-weight:800;color:${overAll ? 'var(--ng)' : 'inherit'}">${overAll}<span style="font-size:14px;font-weight:400"> 台</span></div></div></div></div>
+    <div class="chips" style="margin-bottom:10px">
+      <button class="chip ${!S.siteFilterOver ? 'on' : ''}" onclick="S.siteFilterOver=false;render()">すべての場所</button>
+      <button class="chip ${S.siteFilterOver ? 'on' : ''}" onclick="S.siteFilterOver=true;render()">未返却がある場所だけ</button></div>
+    ${list.map(g => `<button class="site" onclick="S.site=${JSON.stringify(g.name).replace(/"/g, '&quot;')};render();scrollTo(0,0)">
+      <div class="n">${g.arr.length}</div>
+      <div class="grow"><div style="font-weight:700">${esc(g.name)}</div><div class="muted">${g.kind}${g.oldest ? `・最長${g.oldest}日` : ''}</div></div>
+      ${g.over ? `<span class="al">未返却 ${g.over}</span>` : ''}</button>`).join('') || '<div class="empty">該当なし</div>'}`;
 }
+function viewSiteDetail() {
+  const name = S.site, arr = S.equip.filter(e => e.location === name && e.status !== '破棄')
+    .sort((a, b) => (b.days_out || 0) - (a.days_out || 0));
+  $('#view').innerHTML = `
+    <button class="btn sm" onclick="S.site=null;render()">← 場所の一覧</button>
+    <div class="card" style="margin-top:10px"><div class="row"><h2 class="grow" style="margin:0;font-size:17px;color:var(--text)">${esc(name)}</h2><div class="muted">${arr.length}台</div></div>
+      <button class="btn block" style="margin-top:10px" onclick="pickSite()">この場所の機材をまとめて選ぶ（返却など）</button>
+      <div class="muted" style="margin-top:6px;font-size:12px">選んだあと、実物のタグの番号を入れて確認した機材だけ送信されます</div></div>
+    <div class="card">${arr.map(e => rowHtml(e)).join('') || '<div class="empty">機材はありません</div>'}</div>`;
+}
+function pickSite() {
+  const arr = S.equip.filter(e => e.location === S.site && e.status !== '破棄');
+  let n = 0; arr.forEach(e => { if (addToCart(e.id, true)) n++; });
+  toast(`${n}台を選びました。タグの番号で確認してください`); S.tab = 'op'; S.site = null; render();
+}
+function rowHtml(e) {
+  return `<div class="item" onclick="openDetail(${e.id})"><div class="id">${e.id}</div>
+    <div class="grow"><div class="nm">${esc(e.name)}${e.model ? ` <span class="muted">${esc(e.model)}</span>` : ''}</div>
+    <div class="meta"><span class="badge b-${e.status}">${e.status}</span> ${esc(e.location)}
+      ${e.status === '使用中' && e.days_out != null ? `・<span class="${e.overdue ? 'over' : ''}">${e.days_out}日</span>` : ''}
+      ${e.checked_out_by ? `・${esc(e.checked_out_by)}` : ''}${e.inspection_due ? '・<span class="over">点検期限</span>' : ''}</div></div></div>`;
+}
+
+// ---------- 機材タブ ----------
+function viewList() {
+  const q = S.q.trim().toLowerCase();
+  let arr = S.equip.filter(e => (!S.stFilter ? e.status !== '破棄' : e.status === S.stFilter) &&
+    (!q || String(e.id).includes(q) || (e.name || '').toLowerCase().includes(q) || (e.model || '').toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q)));
+  $('#view').innerHTML = `
+    <div class="row" style="margin-bottom:10px"><input class="fi grow" id="q" value="${esc(S.q)}" placeholder="名前・ID・型番・場所で検索" oninput="S.q=this.value;viewListBody()">
+      ${lv() >= 2 ? '<button class="btn" onclick="openEdit()">＋登録</button>' : ''}</div>
+    <div class="chips" style="margin-bottom:10px">${['', ...STATUSES].map(s => `<button class="chip ${S.stFilter === s ? 'on' : ''}" onclick="S.stFilter='${s}';render()">${s || '使用可能すべて'}</button>`).join('')}</div>
+    <div class="card" id="lb"></div>`;
+  viewListBody();
+}
+function viewListBody() {
+  const q = S.q.trim().toLowerCase();
+  const arr = S.equip.filter(e => (!S.stFilter ? e.status !== '破棄' : e.status === S.stFilter) &&
+    (!q || String(e.id).includes(q) || (e.name || '').toLowerCase().includes(q) || (e.model || '').toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q)));
+  $('#lb').innerHTML = `<div class="muted" style="margin-bottom:4px">${arr.length}台</div>` + (arr.slice(0, 300).map(rowHtml).join('') || '<div class="empty">該当なし</div>');
+}
+
+// ---------- 詳細 ----------
+async function openDetail(id) {
+  const e = S.byId[id]; if (!e) return;
+  sheet(`<div class="muted">${e.id}</div><h3>${esc(e.name)}</h3>
+    <div><span class="badge b-${e.status}">${e.status}</span> ${e.overdue ? '<span class="badge" style="background:#450a0a;color:#fca5a5">未返却' + e.days_out + '日</span>' : ''}</div>
+    ${e.photo_path ? `<div class="photos"><img src="${photoUrl(e.photo_path)}" style="width:100%;height:auto;max-height:220px"></div>` : ''}
+    <div class="kv"><div>場所</div><div>${esc(e.location)}</div>
+      ${e.status === '使用中' ? `<div>持出</div><div>${fmtDay(e.checked_out_at)}・${esc(e.checked_out_by || '')}（${e.days_out ?? '-'}日）</div>` : ''}
+      <div>型番</div><div>${esc(e.model || '-')}</div><div>属性</div><div>${esc(e.category || '-')}</div>
+      ${e.inspection_interval_days ? `<div>点検</div><div>${e.inspection_interval_days}日ごと／次回 ${esc(e.next_inspection_due || '-')}</div>` : ''}
+      ${e.note ? `<div>備考</div><div>${esc(e.note)}</div>` : ''}</div>
+    <div class="row"><button class="btn primary grow" onclick="addToCart(${id});closeSheet();S.tab='op';render()">操作に追加（送信前にタグ確認）</button>
+      ${lv() >= 2 ? `<button class="btn" onclick="openEdit(${id})">編集</button>` : ''}</div>
+    <h2 style="font-size:13px;color:var(--sub);margin:16px 0 4px">点検・修理</h2><div id="d-m" class="muted">読み込み中…</div>
+    <h2 style="font-size:13px;color:var(--sub);margin:16px 0 4px">履歴</h2><div id="d-l" class="muted">読み込み中…</div>`);
+  try {
+    const [logs, mt] = await Promise.all([
+      api(`logs?select=*&equipment_id=eq.${id}&order=at.desc&limit=30`),
+      api(`maintenance?select=*&equipment_id=eq.${id}&order=created_at.desc&limit=20`)]);
+    if ($('#d-l')) $('#d-l').innerHTML = logs.map(l => `<div class="log"><b>${l.op}</b> ${fmtDay(l.at)} ${fmtDate(l.at).split(' ')[1] || ''}　${esc(l.member_name || '')}
+      <div class="muted">${esc(l.from_location || '')}${l.to_location && l.to_location !== l.from_location ? ' → ' + esc(l.to_location) : ''}${l.note ? '　' + esc(l.note) : ''}</div>
+      ${(l.photo_paths || []).length ? `<div class="photos">${l.photo_paths.map(p => `<a href="${photoUrl(p)}" target="_blank"><img src="${photoUrl(p)}"></a>`).join('')}</div>` : ''}</div>`).join('') || '履歴なし';
+    if ($('#d-m')) $('#d-m').innerHTML = mt.map(m => `<div class="log"><b>${m.kind}</b> ${m.state === '依頼中' ? '<span class="badge b-修理中">依頼中</span>' : ''} ${fmtDay(m.done_at || m.requested_at || m.created_at)}
+      <div class="muted">${esc(m.vendor || '')}${m.result ? '　' + esc(m.result) : ''}${m.cost ? '　¥' + Number(m.cost).toLocaleString() : ''}${m.note ? '　' + esc(m.note) : ''}</div>
+      ${(m.photo_paths || []).length ? `<div class="photos">${m.photo_paths.map(p => `<a href="${photoUrl(p)}" target="_blank"><img src="${photoUrl(p)}"></a>`).join('')}</div>` : ''}</div>`).join('') || '記録なし';
+  } catch (err) { if ($('#d-l')) $('#d-l').textContent = err.message; }
+}
+
+// ---------- 登録・編集（機材管理以上） ----------
+function openEdit(id) {
+  const e = id ? S.byId[id] : { name: '', model: '', category: '', status: '在庫中', location: '置き場', note: '', inspection_interval_days: '' };
+  sheet(`<h3>${id ? '機材を編集' : '機材を登録'}</h3><div class="muted">${id ? 'ID ' + id : '新しいIDは自動で付きます'}</div>
+    <label class="fl">機材名 <span class="res-ng">必須</span></label><input class="fi" id="e-name" value="${esc(e.name)}">
+    <label class="fl">型番</label><input class="fi" id="e-model" value="${esc(e.model || '')}">
+    <label class="fl">属性</label><select class="fi" id="e-cat"><option value="">（なし）</option>${S.categories.map(c => `<option ${c.name === e.category ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+    <div class="row"><div class="grow"><label class="fl">状態</label><select class="fi" id="e-st">${STATUSES.map(s => `<option ${s === e.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div class="grow"><label class="fl">場所</label><input class="fi" id="e-loc" list="locs2" value="${esc(e.location)}"><datalist id="locs2">${S.locations.map(l => `<option value="${esc(l.name)}">`).join('')}</datalist></div></div>
+    <label class="fl">定期点検の間隔（日）空欄＝なし</label><input class="fi" id="e-int" inputmode="numeric" value="${esc(e.inspection_interval_days ?? '')}">
+    <label class="fl">備考</label><input class="fi" id="e-note" value="${esc(e.note || '')}">
+    <label class="fl">写真</label><input type="file" accept="image/*" id="e-photo" class="fi">
+    <div id="e-err" class="res-ng" style="font-size:13px;margin-top:8px"></div>
+    <div class="row" style="margin-top:14px"><button class="btn grow" onclick="closeSheet()">やめる</button><button class="btn primary grow" id="e-save">保存</button></div>`);
+  $('#e-save').onclick = async () => {
+    const v = { name: $('#e-name').value.trim(), model: $('#e-model').value.trim(), category: $('#e-cat').value || null,
+      status: $('#e-st').value, location: $('#e-loc').value.trim() || '置き場', note: $('#e-note').value.trim(),
+      inspection_interval_days: $('#e-int').value ? +$('#e-int').value : null };
+    if (!v.name) return $('#e-err').textContent = '機材名を入れてください';
+    $('#e-save').disabled = true;
+    try {
+      if (!S.locations.find(l => l.name === v.location)) {
+        await api('locations', { method: 'POST', body: { name: v.location, kind: '現場' }, prefer: 'resolution=ignore-duplicates' });
+        S.locations.push({ name: v.location, kind: '現場' });
+      }
+      const f = $('#e-photo').files[0]; if (f) v.photo_path = await uploadPhoto(f, 'equipment');
+      if (v.location !== e.location) v.location_since = new Date().toISOString();
+      if (v.status !== '使用中' && e.status === '使用中') { v.checked_out_at = null; v.checked_out_by = null; }
+      let saved;
+      if (id) {
+        const changed = ['name', 'model', 'category', 'status', 'location', 'note', 'inspection_interval_days'].filter(k => (v[k] ?? '') !== (e[k] ?? ''));
+        saved = (await api(`equipment?id=eq.${id}`, { method: 'PATCH', body: v, prefer: 'return=representation' }))[0];
+        if (changed.length || v.photo_path) await api('logs', { method: 'POST', body: { equipment_id: id, equipment_name: v.name, op: '編集', from_location: e.location, to_location: v.location, member_name: S.me.name, note: '変更：' + (changed.join('・') || '写真') } });
+      } else {
+        v.created_by = S.me.name;
+        saved = (await api('equipment', { method: 'POST', body: v, prefer: 'return=representation' }))[0];
+        await api('logs', { method: 'POST', body: { equipment_id: saved.id, equipment_name: v.name, op: '登録', to_location: v.location, member_name: S.me.name } });
+      }
+      await reloadEquip(); closeSheet(); render();
+      toast(id ? '保存しました' : `登録しました：ID ${saved.id}（タグにこの番号を刻印）`);
+    } catch (err) { $('#e-err').textContent = err.message; $('#e-save').disabled = false; }
+  };
+}
+
+// ---------- 管理タブ ----------
+async function viewAdmin() {
+  const over = S.equip.filter(e => e.overdue).sort((a, b) => b.days_out - a.days_out);
+  const insp = S.equip.filter(e => e.inspection_due);
+  const repairing = S.equip.filter(e => e.status === '修理中' || e.status === '故障中');
+  $('#view').innerHTML = `
+    <div class="card"><h2>未返却アラート（${S.settings.overdue_days}日超）${over.length}台</h2>${over.slice(0, 50).map(rowHtml).join('') || '<div class="empty">なし</div>'}
+      ${over.length > 50 ? `<div class="muted">ほか${over.length - 50}台は「現場」タブで</div>` : ''}</div>
+    <div class="card"><h2>修理中・故障中 ${repairing.length}台</h2>${repairing.map(rowHtml).join('') || '<div class="empty">なし</div>'}</div>
+    <div class="card"><h2>点検期限切れ ${insp.length}台</h2>${insp.map(rowHtml).join('') || '<div class="empty">なし</div>'}</div>
+    <div class="card"><h2>データ出力</h2><button class="btn block" onclick="exportCsv()">操作履歴をCSVで出力</button></div>
+    ${lv() >= 3 ? `<div class="card"><h2>設定</h2><div class="row"><div class="grow muted">未返却アラートの日数</div>
+      <input class="fi" style="width:90px" id="od" inputmode="numeric" value="${S.settings.overdue_days}"><button class="btn sm" onclick="saveOverdue()">保存</button></div></div>
+      <div class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">入力者・権限</h2><button class="btn sm" onclick="addMember()">＋追加</button></div><div id="mem" class="muted">読み込み中…</div></div>` : ''}`;
+  if (lv() >= 3) loadMembers();
+}
+async function loadMembers() {
+  try {
+    S.members = await api('members?select=id,name,role,active,line_user_id,line_name,last_login_at,sort_order&order=sort_order,id');
+    $('#mem').innerHTML = `<table class="t">${S.members.map(m => `<tr style="${m.active ? '' : 'opacity:.45'}">
+      <td><div style="font-weight:600;color:var(--text)">${esc(m.name)}</div><div class="muted" style="font-size:12px">${m.line_user_id ? 'LINE済' + (m.line_name ? '（' + esc(m.line_name) + '）' : '') : '未紐付け'}${m.last_login_at ? '・' + fmtDay(m.last_login_at) : ''}</div></td>
+      <td style="width:110px"><select class="fi" style="padding:7px" onchange="setMember(${m.id},{role:this.value})" ${m.id === S.me.id ? 'disabled' : ''}>${Object.keys(LV).map(r => `<option ${r === m.role ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+      <td style="width:44px"><button class="btn sm" onclick="memberMenu(${m.id})">…</button></td></tr>`).join('')}</table>`;
+  } catch (e) { $('#mem').textContent = e.message; }
+}
+async function setMember(id, patch) {
+  try { await api(`members?id=eq.${id}`, { method: 'PATCH', body: patch }); toast('変更しました'); loadMembers(); }
+  catch (e) { toast(e.message, false); }
+}
+function memberMenu(id) {
+  const m = S.members.find(x => x.id === id);
+  sheet(`<h3>${esc(m.name)}</h3>
+    <button class="btn block" style="margin-top:10px" onclick="renameMember(${id})">名前を変える</button>
+    ${m.line_user_id ? `<button class="btn block" style="margin-top:8px" onclick="if(confirm('LINEの紐付けを外します。次回ログイン時に初回コードで紐付け直しになります'))setMember(${id},{line_user_id:null,line_name:null}).then(closeSheet)">LINEの紐付けを外す</button>` : ''}
+    ${m.id !== S.me.id ? `<button class="btn ${m.active ? 'danger' : ''} block" style="margin-top:8px" onclick="setMember(${id},{active:${!m.active}}).then(closeSheet)">${m.active ? '無効にする（退職など）' : '有効に戻す'}</button>` : ''}
+    <button class="btn block" style="margin-top:8px" onclick="closeSheet()">閉じる</button>`);
+}
+async function renameMember(id) { const n = prompt('新しい名前'); if (n && n.trim()) { await setMember(id, { name: n.trim() }); closeSheet(); } }
+async function addMember() {
+  const n = prompt('追加する人の名前（フルネーム）'); if (!n || !n.trim()) return;
+  try { await api('members', { method: 'POST', body: { name: n.trim(), role: '一般', sort_order: 1000 } }); toast('追加しました。本人がLINEでログインし、初回コードで紐付けます'); loadMembers(); }
+  catch (e) { toast(e.message, false); }
+}
+async function saveOverdue() {
+  const d = +$('#od').value; if (!d || d < 1) return toast('日数を入れてください', false);
+  try { await api('settings?key=eq.overdue_days', { method: 'PATCH', body: { value: d } }); S.settings.overdue_days = d; await reloadEquip(); toast('保存しました'); render(); }
+  catch (e) { toast(e.message, false); }
+}
+async function exportCsv() {
+  try {
+    let all = [], from = 0;
+    while (true) { const part = await api(`logs?select=*&order=at.desc&offset=${from}&limit=1000`); all = all.concat(part); if (part.length < 1000) break; from += 1000; }
+    const h = ['日時', '機材ID', '機材名', '操作', '移動元', '移動先', '入力者', '備考'];
+    const rows = all.map(l => [new Date(l.at).toLocaleString('ja-JP'), l.equipment_id, l.equipment_name, l.op, l.from_location, l.to_location, l.member_name, l.note]);
+    const csv = '﻿' + [h, ...rows].map(r => r.map(x => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = `機材_操作履歴_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  } catch (e) { toast(e.message, false); }
+}
+
+// ---------- シート ----------
+function sheet(html) {
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+  bg.innerHTML = `<div class="sheet">${html}</div>`;
+  bg.onclick = e => { if (e.target === bg) closeSheet(); };
+  document.body.appendChild(bg);
+}
+function closeSheet() { $('#sheet')?.remove(); }
+
+// ---------- 体験モード（見本データ） ----------
+let DB = null;
+function demoInit() {
+  const now = Date.now(), day = 864e5, iso = d => new Date(now - d * day).toISOString();
+  const L = [['置き場', '置き場'], ['事務所', '置き場'], ['福禄台', '現場'], ['泉の広場', '現場'], ['ため池', '現場'], ['〇〇機械', '修理先']];
+  const mk = (id, name, model, status, location, d, by) => ({ id, name, model, category: null, status, location, checked_out_at: status === '使用中' ? iso(d) : null, checked_out_by: status === '使用中' ? by : null, note: '', photo_path: null, inspection_interval_days: null, next_inspection_due: null });
+  DB = {
+    locations: L.map(([name, kind]) => ({ name, kind, active: true })),
+    categories: ['ポンプ類', '発電機', '照明', '測量機器', '切断・研削', '掘削・圧縮', '運搬・揚重', '足場・仮設', '電動工具', '手工具', 'その他'].map((name, i) => ({ name, sort_order: i })),
+    settings: [{ key: 'overdue_days', value: 30 }],
+    equipment: [
+      mk(10001, '40kgプレート', '3.0 EH09.2', '使用中', '福禄台', 5, '田端雄大'), mk(10002, '70kgプレート', 'MVC-F60S', '在庫中', '置き場'),
+      mk(10003, '60kg縦ランマー', 'MT-55', '使用中', '泉の広場', 101, '田仲克弥'), mk(10004, 'デカサンダー', 'GA7011C', '使用中', '福禄台', 4, '田端雄大'),
+      mk(10005, '高周波Φ30', '', '使用中', '福禄台', 4, '田端雄大'), mk(10007, 'インバーター', '', '使用中', '福禄台', 4, '田端雄大'),
+      mk(10013, '高速カッター マキタ', 'LW1401', '使用中', 'ため池', 41, '中西清志郎'), mk(10015, '大バルカン', 'HM1317C', '使用中', '泉の広場', 87, '田仲克弥'),
+      mk(10019, 'ハンマドリル マキタ', '', '在庫中', '置き場'), mk(10022, '小バルカン', 'HM1111C', '修理中', '〇〇機械'),
+      mk(10027, '内張りU字溝吊金具', '', '在庫中', '置き場'), mk(10030, 'イーグルクランプ 黒', '', '在庫中', '事務所'),
+      mk(10054, '水中ポンプ', 'HS2.4S', '故障中', '置き場'), mk(10085, '回転レーザー', '', '使用中', 'ため池', 12, '大上雄史')],
+    logs: [], maintenance: [],
+  };
+}
+function demoView(e) {
+  const od = DB.settings[0].value, days = e.checked_out_at ? Math.floor((Date.now() - new Date(e.checked_out_at)) / 864e5) : null;
+  return { ...e, location_kind: DB.locations.find(l => l.name === e.location)?.kind, days_out: days, overdue: e.status === '使用中' && days >= od, inspection_due: false };
+}
+async function demoApi(path, method, body) {
+  await new Promise(r => setTimeout(r, 120));
+  const [tbl] = path.split('?');
+  if (tbl === 'v_equipment') return DB.equipment.map(demoView);
+  if (tbl === 'locations') { if (method === 'POST') DB.locations.push({ ...body, active: true }); return DB.locations; }
+  if (tbl === 'categories') return DB.categories;
+  if (tbl === 'settings') { if (method === 'PATCH') DB.settings[0].value = body.value; return DB.settings; }
+  if (tbl === 'members') return [{ id: 1, name: '体験ユーザー', role: '管理者', active: true, line_user_id: 'x', line_name: 'demo' }, { id: 2, name: '田端雄大', role: '一般', active: true, line_user_id: 'y' }];
+  if (tbl === 'logs') { if (method === 'POST') { DB.logs.unshift({ ...body, at: new Date().toISOString() }); return null; } const id = +(path.match(/equipment_id=eq\.(\d+)/) || [])[1]; return DB.logs.filter(l => !id || l.equipment_id === id); }
+  if (tbl === 'maintenance') { const id = +(path.match(/equipment_id=eq\.(\d+)/) || [])[1]; return DB.maintenance.filter(m => m.equipment_id === id); }
+  if (tbl === 'equipment') {
+    if (method === 'POST') { const e = { ...body, id: Math.max(...DB.equipment.map(x => x.id)) + 1 }; DB.equipment.push(e); return [e]; }
+    if (method === 'PATCH') { const id = +path.match(/id=eq\.(\d+)/)[1]; const e = DB.equipment.find(x => x.id === id); Object.assign(e, body); return [e]; }
+  }
+  if (tbl === 'rpc/submit_operation') {
+    const a = body, out = [];
+    for (const id of a.p_ids) {
+      const e = DB.equipment.find(x => x.id === id), w = warnFor(e && demoView(e), a.p_op);
+      if (w) { out.push({ id, ok: false, message: w }); continue; }
+      const from = e.location, to = a.p_to || (['返却', '修理完了'].includes(a.p_op) ? '置き場' : e.location);
+      if (a.p_op === '持出') Object.assign(e, { status: '使用中', location: to, checked_out_at: new Date().toISOString(), checked_out_by: S.me.name });
+      if (a.p_op === '返却') Object.assign(e, { status: e.status === '故障中' ? '故障中' : '在庫中', location: to, checked_out_at: null, checked_out_by: null });
+      if (a.p_op === '移動') e.location = to;
+      if (a.p_op === '修理依頼') { Object.assign(e, { status: '修理中', location: to, checked_out_at: null }); DB.maintenance.unshift({ equipment_id: id, kind: '修理', state: '依頼中', vendor: to, requested_at: new Date().toISOString(), photo_paths: [] }); }
+      if (a.p_op === '修理完了') { Object.assign(e, { status: '在庫中', location: to }); DB.maintenance.unshift({ equipment_id: id, kind: '修理', state: '完了', result: a.p_result, cost: a.p_cost, done_at: new Date().toISOString(), photo_paths: [] }); }
+      if (a.p_op === '点検') { if (a.p_result === '要修理') e.status = '故障中'; DB.maintenance.unshift({ equipment_id: id, kind: '点検', state: '完了', vendor: S.me.name, result: a.p_result, done_at: new Date().toISOString(), photo_paths: [] }); }
+      if (a.p_op === '廃棄') e.status = '破棄';
+      DB.logs.unshift({ at: new Date().toISOString(), equipment_id: id, equipment_name: e.name, op: a.p_op, from_location: from, to_location: to, member_name: S.me.name, note: a.p_note, photo_paths: [] });
+      out.push({ id, ok: true, message: e.name });
+    }
+    return out;
+  }
+  return [];
+}
+
+boot();
 </script>
 </body>
 </html>
