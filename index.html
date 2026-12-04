@@ -116,10 +116,17 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 const LV = { '一般': 1, '機材管理': 2, '管理者': 3 };
 const OPS = ['持出', '返却', '移動', '修理依頼', '修理完了', '点検', '廃棄'];
 const STATUSES = ['在庫中', '使用中', '修理中', '故障中', '破棄'];
+const PERMS = [['op_basic', '持出・返却・移動'], ['op_repair', '修理依頼・修理完了・点検'], ['op_dispose', '廃棄'],
+  ['equip_edit', '機材の登録・編集'], ['admin_view', '管理タブ（アラート・CSV）'], ['members_admin', '入力者・権限の設定']];
+const PRESET = { '一般': ['op_basic', 'op_repair'], '機材管理': ['op_basic', 'op_repair', 'op_dispose', 'equip_edit', 'admin_view'],
+  '管理者': ['op_basic', 'op_repair', 'op_dispose', 'equip_edit', 'admin_view', 'members_admin'] };
+const OP_PERM = { 持出: 'op_basic', 返却: 'op_basic', 移動: 'op_basic', 修理依頼: 'op_repair', 修理完了: 'op_repair', 点検: 'op_repair', 廃棄: 'op_dispose' };
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+const presetOf = perms => Object.keys(PRESET).find(r => sameSet(PRESET[r], perms || [])) || '個別設定';
 
 const S = {
   token: localStorage.getItem('kizai_token') || '', me: null,
-  tab: 'op', equip: [], byId: {}, locations: [], categories: [], settings: { overdue_days: 30 },
+  perms: [], tab: 'op', equip: [], byId: {}, locations: [], categories: [], settings: { overdue_days: 30 },
   cart: [], ver: new Set(), op: '', to: '', note: '', result: '', cost: '', photos: [], busy: false,
   siteFilterOver: false, site: null, q: '', stFilter: '', members: null,
 };
@@ -128,6 +135,7 @@ const S = {
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lv = () => LV[S.me?.role] || 0;
+const can = p => (S.perms || []).includes(p);
 const fmtDate = t => { if (!t) return ''; const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const fmtDay = t => { if (!t) return ''; const d = new Date(t); return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`; };
 const photoUrl = p => p ? `${SB}/storage/v1/object/public/${PHOTO_BUCKET}/${p}` : '';
@@ -253,6 +261,8 @@ function renderLink(r) {
 
 // ---------- データ ----------
 async function loadAll() {
+  const mine = await api(`members?select=perms,role&id=eq.${S.me.id}`);
+  S.perms = mine?.[0]?.perms || []; if (mine?.[0]?.role) S.me.role = mine[0].role;
   const [eq, loc, cat, st] = await Promise.all([
     api('v_equipment?select=*&order=id'),
     api('locations?select=*&active=eq.true&order=kind,name'),
@@ -277,13 +287,13 @@ const ICON = {
   admin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
 };
 function render() {
-  const tabs = [['op', '操作'], ['site', '現場'], ['list', '機材']]; if (lv() >= 2) tabs.push(['admin', '管理']);
+  const tabs = [['op', '操作'], ['site', '現場'], ['list', '機材']]; if (can('admin_view') || can('members_admin')) tabs.push(['admin', '管理']);
   if (!tabs.find(t => t[0] === S.tab)) S.tab = 'op';
   const overN = S.equip.filter(e => e.overdue).length;
   $('#app').innerHTML = `
     ${DEMO ? '<div class="demo">体験モード：見本データです。操作しても保存されません</div>' : ''}
     <header class="top"><div class="in"><h1>機材管理</h1>
-      <div class="who">${esc(S.me.name)}<span class="role r${lv()}">${esc(S.me.role)}</span><br>
+      <div class="who">${esc(S.me.name)}<span class="role r${lv()}">${esc(presetOf(S.perms) === '個別設定' ? '個別設定' : S.me.role)}</span><br>
       <a href="#" style="color:var(--sub)" onclick="event.preventDefault();if(confirm('ログアウトしますか？'))logout()">ログアウト</a></div></div></header>
     <div class="wrap" id="view"></div>
     <nav class="bottom"><div class="in">${tabs.map(([k, l]) => `<button class="${S.tab === k ? 'on' : ''}" onclick="go('${k}')">${ICON[k]}${l}${k === 'site' && overN ? ` <span style="color:var(--ng)">●</span>` : ''}</button>`).join('')}</div></nav>`;
@@ -298,7 +308,7 @@ function warnFor(e, op) {
   if (op === '持出' && e.status === '使用中') return `既に持出中（${e.location}）→「移動」を使ってください`;
   if (op === '持出' && (e.status === '修理中' || e.status === '故障中')) return e.status + 'のため持出不可';
   if (op === '修理完了' && e.status !== '修理中') return '修理中ではありません';
-  if (op === '廃棄' && lv() < 2) return '廃棄は機材管理以上';
+  if (op && !can(OP_PERM[op])) return '「' + op + '」の権限がありません';
   return '';
 }
 function viewOp() {
@@ -334,7 +344,7 @@ function viewOp() {
           <button class="x" onclick="rmCart(${id})">×</button></div>`; }).join('') : '<div class="empty">タグの番号を入れてください</div>'}
     </div>
     <div class="card"><h2>操作</h2>
-      <div class="ops">${OPS.filter(o => o !== '廃棄' || lv() >= 2).map(o => `<button class="op ${op === o ? 'on' : ''}" data-op="${o}" onclick="setOp('${o}')">${o}</button>`).join('')}</div>
+      <div class="ops">${OPS.filter(o => can(OP_PERM[o])).map(o => `<button class="op ${op === o ? 'on' : ''}" data-op="${o}" onclick="setOp('${o}')">${o}</button>`).join('')}</div>
       ${op ? `
         ${needTo || optTo ? `<label class="fl">${toLabel}${needTo ? ' <span class="res-ng">必須</span>' : '（空欄なら置き場）'}</label>
           <input class="fi" id="to" list="locs" value="${esc(S.to)}" placeholder="${needTo ? '例：福禄台' : '置き場'}" oninput="S.to=this.value;upd()">
@@ -515,7 +525,7 @@ function viewList() {
     (!q || String(e.id).includes(q) || (e.name || '').toLowerCase().includes(q) || (e.model || '').toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q)));
   $('#view').innerHTML = `
     <div class="row" style="margin-bottom:10px"><input class="fi grow" id="q" value="${esc(S.q)}" placeholder="名前・ID・型番・場所で検索" oninput="S.q=this.value;viewListBody()">
-      ${lv() >= 2 ? '<button class="btn" onclick="openEdit()">＋登録</button>' : ''}</div>
+      ${can('equip_edit') ? '<button class="btn" onclick="openEdit()">＋登録</button>' : ''}</div>
     <div class="chips" style="margin-bottom:10px">${['', ...STATUSES].map(s => `<button class="chip ${S.stFilter === s ? 'on' : ''}" onclick="S.stFilter='${s}';render()">${s || '使用可能すべて'}</button>`).join('')}</div>
     <div class="card" id="lb"></div>`;
   viewListBody();
@@ -539,7 +549,7 @@ async function openDetail(id) {
       ${e.inspection_interval_days ? `<div>点検</div><div>${e.inspection_interval_days}日ごと／次回 ${esc(e.next_inspection_due || '-')}</div>` : ''}
       ${e.note ? `<div>備考</div><div>${esc(e.note)}</div>` : ''}</div>
     <div class="row"><button class="btn primary grow" onclick="addToCart(${id});closeSheet();S.tab='op';render()">操作に追加（送信前にタグ確認）</button>
-      ${lv() >= 2 ? `<button class="btn" onclick="openEdit(${id})">編集</button>` : ''}</div>
+      ${can('equip_edit') ? `<button class="btn" onclick="openEdit(${id})">編集</button>` : ''}</div>
     <h2 style="font-size:13px;color:var(--sub);margin:16px 0 4px">点検・修理</h2><div id="d-m" class="muted">読み込み中…</div>
     <h2 style="font-size:13px;color:var(--sub);margin:16px 0 4px">履歴</h2><div id="d-l" class="muted">読み込み中…</div>`);
   try {
@@ -623,17 +633,17 @@ async function viewAdmin() {
   const over = S.equip.filter(e => e.overdue).sort((a, b) => b.days_out - a.days_out);
   const insp = S.equip.filter(e => e.inspection_due);
   const repairing = S.equip.filter(e => e.status === '修理中' || e.status === '故障中');
-  $('#view').innerHTML = `
+  $('#view').innerHTML = (can('admin_view') ? `
     <div class="card"><h2>未返却アラート（${S.settings.overdue_days}日超）${over.length}台</h2>${over.slice(0, 50).map(rowHtml).join('') || '<div class="empty">なし</div>'}
       ${over.length > 50 ? `<div class="muted">ほか${over.length - 50}台は「現場」タブで</div>` : ''}</div>
     <div class="card"><h2>修理中・故障中 ${repairing.length}台</h2>${repairing.map(rowHtml).join('') || '<div class="empty">なし</div>'}</div>
     <div class="card"><h2>点検期限切れ ${insp.length}台</h2>${insp.map(rowHtml).join('') || '<div class="empty">なし</div>'}</div>
     ${tagCard()}
-    <div class="card"><h2>データ出力</h2><button class="btn block" onclick="exportCsv()">操作履歴をCSVで出力</button></div>
-    ${lv() >= 3 ? `<div class="card"><h2>設定</h2><div class="row"><div class="grow muted">未返却アラートの日数</div>
+    <div class="card"><h2>データ出力</h2><button class="btn block" onclick="exportCsv()">操作履歴をCSVで出力</button></div>` : '') + `
+    ${can('members_admin') ? `<div class="card"><h2>設定</h2><div class="row"><div class="grow muted">未返却アラートの日数</div>
       <input class="fi" style="width:90px" id="od" inputmode="numeric" value="${S.settings.overdue_days}"><button class="btn sm" onclick="saveOverdue()">保存</button></div></div>
       <div class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">入力者・権限</h2><button class="btn sm" onclick="addMember()">＋追加</button></div><div id="mem" class="muted">読み込み中…</div></div>` : ''}`;
-  if (lv() >= 3) loadMembers();
+  if (can('members_admin')) loadMembers();
 }
 function tagCard() {
   const ts = tagStock(), low = ts.last && ts.free.length <= TAG_WARN;
@@ -643,7 +653,7 @@ function tagCard() {
       ${low ? `<div class="res-ng" style="margin-top:6px">残りが少なくなりました。次の発注は ${ts.last + 1}〜 です</div>` : ''}
       ${ts.free.length ? `<div class="muted" style="margin-top:6px;font-size:12px">未使用：${ts.free.slice(0, 30).join('、')}${ts.free.length > 30 ? ' …' : ''}</div>` : ''}`
       : '<div class="muted">発注済みタグの最後の番号を設定すると、残り枚数と発注時期がわかります</div>'}
-    ${lv() >= 3 ? `<div class="row" style="margin-top:10px"><div class="grow muted">発注済みタグの最後の番号</div>
+    ${can('members_admin') ? `<div class="row" style="margin-top:10px"><div class="grow muted">発注済みタグの最後の番号</div>
       <input class="fi" style="width:110px" id="tl" inputmode="numeric" value="${ts.last || ''}" placeholder="例 10400"><button class="btn sm" onclick="saveTagLast()">保存</button></div>` : ''}
   </div>`;
 }
@@ -655,12 +665,39 @@ async function saveTagLast() {
 }
 async function loadMembers() {
   try {
-    S.members = await api('members?select=id,name,role,active,line_user_id,line_name,last_login_at,sort_order&order=sort_order,id');
+    S.members = await api('members?select=id,name,role,perms,active,line_user_id,line_name,last_login_at,sort_order&order=sort_order,id');
     $('#mem').innerHTML = `<table class="t">${S.members.map(m => `<tr style="${m.active ? '' : 'opacity:.45'}">
       <td><div style="font-weight:600;color:var(--text)">${esc(m.name)}</div><div class="muted" style="font-size:12px">${m.line_user_id ? 'LINE済' + (m.line_name ? '（' + esc(m.line_name) + '）' : '') : '未紐付け'}${m.last_login_at ? '・' + fmtDay(m.last_login_at) : ''}</div></td>
-      <td style="width:110px"><select class="fi" style="padding:7px" onchange="setMember(${m.id},{role:this.value})" ${m.id === S.me.id ? 'disabled' : ''}>${Object.keys(LV).map(r => `<option ${r === m.role ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
-      <td style="width:44px"><button class="btn sm" onclick="memberMenu(${m.id})">…</button></td></tr>`).join('')}</table>`;
+      <td style="width:120px;text-align:right"><button class="btn sm" onclick="permSheet(${m.id})">${esc(presetOf(m.perms))}</button></td>
+      <td style="width:44px"><button class="btn sm" onclick="memberMenu(${m.id})">…</button></td></tr>`).join('')}</table>
+      <div class="muted" style="font-size:12px;margin-top:6px">権限のボタンを押すと、項目ごとにオン・オフできます</div>`;
   } catch (e) { $('#mem').textContent = e.message; }
+}
+function permSheet(id) {
+  const m = S.members.find(x => x.id === id), cur = new Set(m.perms || []);
+  const self = id === S.me.id;
+  sheet(`<h3>${esc(m.name)} の権限</h3>
+    <label class="fl">ひな形（選ぶと下のチェックがその組み合わせになります）</label>
+    <div class="seg">${Object.keys(PRESET).map(r => `<button data-r="${r}" class="${presetOf([...cur]) === r ? 'on' : ''}">${r}</button>`).join('')}</div>
+    <div style="margin-top:12px">${PERMS.map(([k, l]) => `<label class="item" style="cursor:pointer">
+      <input type="checkbox" data-p="${k}" ${cur.has(k) ? 'checked' : ''} ${self && k === 'members_admin' ? 'disabled' : ''} style="width:22px;height:22px">
+      <div class="grow">${l}${self && k === 'members_admin' ? '<div class="muted" style="font-size:12px">自分のこの権限は外せません</div>' : ''}</div></label>`).join('')}</div>
+    <div id="p-err" class="res-ng" style="font-size:13px;margin-top:8px"></div>
+    <div class="row" style="margin-top:12px"><button class="btn grow" onclick="closeSheet()">やめる</button><button class="btn primary grow" id="p-save">保存</button></div>`);
+  const box = $('#sheet');
+  const sync = () => { const p = [...box.querySelectorAll('[data-p]:checked')].map(x => x.dataset.p);
+    box.querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', presetOf(p) === b.dataset.r)); };
+  box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+    box.querySelectorAll('[data-p]').forEach(c => { if (!c.disabled) c.checked = PRESET[b.dataset.r].includes(c.dataset.p); }); sync(); });
+  box.querySelectorAll('[data-p]').forEach(c => c.onchange = sync);
+  $('#p-save').onclick = async () => {
+    const perms = [...box.querySelectorAll('[data-p]:checked')].map(x => x.dataset.p);
+    const pre = presetOf(perms);
+    try {
+      await api(`members?id=eq.${id}`, { method: 'PATCH', body: { perms, role: pre === '個別設定' ? m.role : pre } });
+      closeSheet(); toast(`${m.name}：${pre}にしました`); loadMembers();
+    } catch (e) { $('#p-err').textContent = e.message; }
+  };
 }
 async function setMember(id, patch) {
   try { await api(`members?id=eq.${id}`, { method: 'PATCH', body: patch }); toast('変更しました'); loadMembers(); }
@@ -677,7 +714,7 @@ function memberMenu(id) {
 async function renameMember(id) { const n = prompt('新しい名前'); if (n && n.trim()) { await setMember(id, { name: n.trim() }); closeSheet(); } }
 async function addMember() {
   const n = prompt('追加する人の名前（フルネーム）'); if (!n || !n.trim()) return;
-  try { await api('members', { method: 'POST', body: { name: n.trim(), role: '一般', sort_order: 1000 } }); toast('追加しました。本人がLINEでログインし、初回コードで紐付けます'); loadMembers(); }
+  try { await api('members', { method: 'POST', body: { name: n.trim(), role: '一般', perms: PRESET['一般'], sort_order: 1000 } }); toast('追加しました。本人がLINEでログインし、初回コードで紐付けます'); loadMembers(); }
   catch (e) { toast(e.message, false); }
 }
 async function saveOverdue() {
@@ -726,6 +763,9 @@ function demoInit() {
       mk(10027, '内張りU字溝吊金具', '', '在庫中', '置き場'), mk(10030, 'イーグルクランプ 黒', '', '在庫中', '事務所'),
       mk(10054, '水中ポンプ', 'HS2.4S', '故障中', '置き場'), mk(10085, '回転レーザー', '', '使用中', 'ため池', 12, '大上雄史')],
     logs: [], maintenance: [],
+    members: [{ id: 1, name: '体験ユーザー', role: '管理者', perms: PRESET['管理者'], active: true, line_user_id: 'x', line_name: 'demo' },
+      { id: 2, name: '田端雄大', role: '一般', perms: PRESET['一般'], active: true, line_user_id: 'y' },
+      { id: 3, name: '大上雄史', role: '機材管理', perms: PRESET['機材管理'], active: true, line_user_id: 'z' }],
   };
 }
 function demoView(e) {
@@ -742,7 +782,10 @@ async function demoApi(path, method, body) {
     if (method === 'PATCH') DB.settings[0].value = body.value;
     if (method === 'POST') { const x = DB.settings.find(z => z.key === body.key); x ? x.value = body.value : DB.settings.push(body); }
     return DB.settings; }
-  if (tbl === 'members') return [{ id: 1, name: '体験ユーザー', role: '管理者', active: true, line_user_id: 'x', line_name: 'demo' }, { id: 2, name: '田端雄大', role: '一般', active: true, line_user_id: 'y' }];
+  if (tbl === 'members') {
+    if (method === 'PATCH') { const id = +path.match(/id=eq\.(\d+)/)[1]; Object.assign(DB.members.find(x => x.id === id), body); return null; }
+    if (method === 'POST') { DB.members.push({ id: DB.members.length + 1, active: true, ...body }); return null; }
+    const id = +(path.match(/id=eq\.(\d+)/) || [])[1]; return id ? DB.members.filter(x => x.id === id) : DB.members; }
   if (tbl === 'logs') { if (method === 'POST') { DB.logs.unshift({ ...body, at: new Date().toISOString() }); return null; } const id = +(path.match(/equipment_id=eq\.(\d+)/) || [])[1]; return DB.logs.filter(l => !id || l.equipment_id === id); }
   if (tbl === 'maintenance') { const id = +(path.match(/equipment_id=eq\.(\d+)/) || [])[1]; return DB.maintenance.filter(m => m.equipment_id === id); }
   if (tbl === 'equipment') {
